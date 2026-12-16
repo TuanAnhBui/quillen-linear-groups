@@ -21,6 +21,8 @@ Or run scripts directly with `PYTHONPATH=src`.
 │   ├── __init__.py
 │   ├── gcomplex.py            # Pure-Sage equivariant G-complexes, subgroup induction & cohomology assembly
 │   ├── subdivision.py         # Equivariant rigid-facets subdivision (optimized RigidFacetsSubdivision port)
+│   ├── torsion.py             # p-torsion subcomplex reduction (terminal-facet collapse & cell fusion)
+│   ├── equivariant.py         # Free ZG-resolutions, finite-group cohomology & E_1/E_2 spectral sequences
 │   ├── unit_pivot.py          # Sparse unit-pivot (+/-1) integral cohomology & induced-map solver
 │   ├── mod_p.py               # Mod-p M4RI differential solver
 │   ├── morse.py               # Equivariant discrete Morse coreduction
@@ -47,6 +49,7 @@ sage -python tests/test_unit_pivot.py
 sage -python tests/test_gcomplex.py
 sage -python tests/test_core.py
 sage -python tests/test_subdivision.py
+sage -python tests/test_extensions.py
 sage -python tests/test_published_benchmarks.py
 python3 examples/gl3_zi2/verify_gl3_analysis.py
 ```

@@ -16,6 +16,18 @@ Equivariant Rigid-Facets Subdivision
 .. automodule:: arithcohom.subdivision
    :members:
 
+Torsion Subcomplex Reduction
+----------------------------
+
+.. automodule:: arithcohom.torsion
+   :members:
+
+Equivariant Spectral Sequence & Resolutions
+-------------------------------------------
+
+.. automodule:: arithcohom.equivariant
+   :members:
+
 Sparse Unit-Pivot Integral Cohomology
 -------------------------------------
 

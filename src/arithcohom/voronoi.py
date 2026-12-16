@@ -3,21 +3,39 @@ import itertools
 from sage.all import matrix, vector, QQ, ZZ, pari
 
 
+def ring_of_integers_basis(K):
+    """Return a Z-basis ``(b0, b1)`` of the maximal order ``O_K`` of ``K``.
+
+    Args:
+        K: Imaginary quadratic Sage number field.
+
+    Returns:
+        Tuple ``(b0, b1)`` of elements in ``K`` spanning ``O_K`` over ``ZZ``.
+    """
+    basis = list(K.maximal_order().basis())
+    if len(basis) != 2:
+        raise ValueError(f"Expected quadratic number field, got degree {K.degree()}")
+    return basis[0], basis[1]
+
+
 def herm_to_real6(F, K):
     """Embed a 3x3 Hermitian form F over K = Q(sqrt(-d)) as a 6x6 real symmetric matrix.
+
+    Uses an integral Z-basis ``(b0, b1)`` of ``O_K`` so lattice reduction
+    respects ``O_K^3`` even when ``disc(K) == 1 mod 4``.
 
     Args:
         F: 3x3 positive-definite Hermitian matrix over K.
         K: Imaginary quadratic Sage number field.
 
     Returns:
-        6x6 rational symmetric matrix representing Re(u F v^*).
+        6x6 rational symmetric matrix representing ``Re(u F v^*)`` on ``O_K^3``.
     """
-    i = K.gen()
+    b0, b1 = ring_of_integers_basis(K)
     basis = [
-        vector(K, [1, 0, 0]), vector(K, [i, 0, 0]),
-        vector(K, [0, 1, 0]), vector(K, [0, i, 0]),
-        vector(K, [0, 0, 1]), vector(K, [0, 0, i]),
+        vector(K, [b0, 0, 0]), vector(K, [b1, 0, 0]),
+        vector(K, [0, b0, 0]), vector(K, [0, b1, 0]),
+        vector(K, [0, 0, b0]), vector(K, [0, 0, b1]),
     ]
     M = matrix(QQ, 6, 6)
     for r in range(6):
@@ -28,7 +46,7 @@ def herm_to_real6(F, K):
 
 
 def min_vectors(F, K, bound=None):
-    """Find minimal vectors (or short vectors up to bound) of Hermitian form F over O_K^3.
+    """Find minimal vectors (or short vectors up to bound) of Hermitian form F over ``O_K^3``.
 
     Args:
         F: 3x3 positive-definite Hermitian matrix over K.
@@ -36,10 +54,10 @@ def min_vectors(F, K, bound=None):
         bound: Optional upper bound on F(v); if None, returns only minimal vectors.
 
     Returns:
-        Tuple `(min_val, vecs)` where `min_val` is the minimum value of `v F v^*`
-        and `vecs` is the list of row vectors in O_K^3 within the bound.
+        Tuple ``(min_val, vecs)`` where ``min_val`` is the minimum value of ``v F v^*``
+        and ``vecs`` is the list of row vectors in ``O_K^3`` within the bound.
     """
-    i = K.gen()
+    b0, b1 = ring_of_integers_basis(K)
     M = herm_to_real6(F, K)
     den = M.denominator()
     Mint = (M * den).change_ring(ZZ)
@@ -52,7 +70,11 @@ def min_vectors(F, K, bound=None):
     vecs = []
     for col in range(vecs_raw.ncols()):
         v6 = [ZZ(vecs_raw[r, col]) for r in range(6)]
-        vecs.append(vector(K, [v6[0] + i * v6[1], v6[2] + i * v6[3], v6[4] + i * v6[5]]))
+        vecs.append(vector(K, [
+            v6[0] * b0 + v6[1] * b1,
+            v6[2] * b0 + v6[3] * b1,
+            v6[4] * b0 + v6[5] * b1,
+        ]))
     min_val = min(v * F * v.conjugate() for v in vecs) if bound is not None else (vecs[0] * F * vecs[0].conjugate())
     return min_val, vecs
 
@@ -107,3 +129,55 @@ def retract_well_rounded(F, K):
                     if t > best_t:
                         best_t = t
         F = P_W * F * P_W.conjugate_transpose() + best_t * (P_perp * F * P_perp.conjugate_transpose())
+
+
+def hermitian_form_automorphisms(F, K):
+    """Compute the finite stabilizer ``Aut_{O_K}(F)`` of a Hermitian form in ``GL_3(O_K)``.
+
+    Args:
+        F: 3x3 positive-definite Hermitian matrix over ``K`` (preferably well-rounded
+            so its minimal vectors span ``K^3``).
+        K: Imaginary quadratic Sage number field.
+
+    Returns:
+        List of ``3x3`` matrices ``U`` over ``O_K`` satisfying ``U * F * U^* == F``.
+    """
+    O_K = K.maximal_order()
+    unit_elts = [K(u) for u in K.roots_of_unity()]
+    _, vs = min_vectors(F, K)
+    # Include +-unit multiples of minimal vectors (qfminim returns one per +-pair)
+    all_min = []
+    for v in vs:
+        for u in unit_elts:
+            all_min.append(u * v)
+    # Deduplicate
+    all_min = list({tuple(v): v for v in all_min}.values())
+
+    # Pick 3 K-linearly independent minimal vectors to form a basis matrix B
+    basis_vecs = []
+    for v in all_min:
+        cand = matrix(K, basis_vecs + [v])
+        if cand.rank() > len(basis_vecs):
+            basis_vecs.append(v)
+            if len(basis_vecs) == 3:
+                break
+    if len(basis_vecs) < 3:
+        raise ValueError("Minimal vectors of F do not span K^3; retract F first.")
+
+    B = matrix(K, basis_vecs)
+    B_inv = B.inverse()
+    G_ref = B * F * B.conjugate_transpose()
+
+    auts = []
+    seen = set()
+    for v0, v1, v2 in itertools.product(all_min, repeat=3):
+        C = matrix(K, [v0, v1, v2])
+        if C * F * C.conjugate_transpose() != G_ref:
+            continue
+        U = B_inv * C
+        if all(x in O_K for row in U for x in row):
+            key = tuple(K(x) for row in U for x in row)
+            if key not in seen:
+                seen.add(key)
+                auts.append(U)
+    return auts

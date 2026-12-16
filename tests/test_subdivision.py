@@ -183,9 +183,51 @@ def test_pi1_fallback():
     assert _is_cw_1_skeleton_simply_connected([[0, 1], []], [[], []]) is False
 
 
+def test_psl4z_paper_benchmarks():
+    """Verify Bui-Rahm-Wendt (JPAA 2019) benchmarks if HAP Gcomplexes are available."""
+    from fractions import Fraction
+    from arithcohom.gcomplex import load_hap_gcomplex
+
+    gdir = "/opt/homebrew/Cellar/gap/4.13.0/libexec/pkg/hap/lib/Perturbations/Gcomplexes"
+    if not os.path.isdir(gdir):
+        print("test_psl4z_paper_benchmarks: SKIPPED (HAP Gcomplexes not found)")
+        return
+
+    def eq_euler(C):
+        return sum(
+            Fraction((-1) ** d, len(c["stab_set"]))
+            for d in range(C.max_dim() + 1)
+            for c in C.levels[d]
+        )
+
+    # 1. SL_3(Z)
+    G3 = load_hap_gcomplex(os.path.join(gdir, "SL3Z.gz"))
+    R3 = rigid_facets_subdivision(G3)
+    assert [R3.dimension(d) for d in range(4)] == [5, 11, 8, 1]
+    assert eq_euler(G3) == Fraction(0) and eq_euler(R3) == Fraction(0)
+
+    # 2. Sp_4(Z)
+    G4 = load_hap_gcomplex(os.path.join(gdir, "Sp4Z.gz"))
+    R4 = rigid_facets_subdivision(G4)
+    assert all(c["stab_set"] == c["rot_set"] for d in range(5) for c in R4.levels[d])
+    assert eq_euler(G4) == Fraction(-1, 1440) and eq_euler(R4) == Fraction(-1, 1440)
+    T4_5, _ = R4.torsion_subcomplex(5)
+    assert [T4_5.dimension(d) for d in range(5)] == [1, 0, 0, 0, 0]
+    assert len(T4_5.levels[0][0]["stab_set"]) == 10
+
+    # 3. PSL_4(Z)
+    GP = load_hap_gcomplex(os.path.join(gdir, "PSL4Z.gz"))
+    RP = rigid_facets_subdivision(GP)
+    assert all(c["stab_set"] == c["rot_set"] for d in range(7) for c in RP.levels[d])
+    assert eq_euler(GP) == Fraction(0) and eq_euler(RP) == Fraction(0)
+    T2, _ = RP.torsion_subcomplex(2)
+    assert [T2.dimension(d) for d in range(7)] == [17, 140, 357, 348, 116, 0, 0]
+
+
 if __name__ == "__main__":
     test_synthetic_1d_reflection()
     test_synthetic_2d_reflection()
     test_sl3_sqrt_minus_2_rigid_subdivision()
     test_pi1_fallback()
+    test_psl4z_paper_benchmarks()
     print("test_subdivision: PASSED")

@@ -18,11 +18,11 @@ def load_dict(path):
     """Parse a sparse ZZ SageMath matrix export into a row-major dictionary.
 
     Args:
-        path: Path to a `.sage` file containing `Matrix(ZZ, nrows, ncols, sparse=True)`
-            and `M[r, c] = v` entries.
+        path: Path to a ``.sage`` file containing ``Matrix(ZZ, nrows, ncols, sparse=True)``
+            and ``M[r, c] = v`` entries.
 
     Returns:
-        Tuple `(nrows, ncols, rows)` where `rows` maps `row_idx -> {col_idx: int_val}`
+        Tuple ``(nrows, ncols, rows)`` where ``rows`` maps ``row_idx -> {col_idx: int_val}``
         for all nonzero entries.
     """
     rows = {}

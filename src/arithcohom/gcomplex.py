@@ -498,7 +498,7 @@ class GComplex:
         return len(orient_t), len(orient_s), rows
 
     def torsion_subcomplex(self, p):
-        """Extract the p-torsion subcomplex X_s(p) of cells with p | |Stab(e)|.
+        """Extract the p-torsion subcomplex X_s(p) of cells with ``p | |Stab(e)|``.
 
         Args:
             p: Prime integer.
@@ -546,7 +546,7 @@ class GComplex:
         return GComplex(self.mat_size, t_levels), incl_map
 
     def quotient_by_torsion(self, p):
-        """Extract the relative quotient complex (X, X_s(p)) of cells with p not dividing |Stab(e)|.
+        """Extract the relative quotient complex (X, X_s(p)) of cells with p not dividing ``|Stab(e)|``.
 
         Args:
             p: Prime integer.
