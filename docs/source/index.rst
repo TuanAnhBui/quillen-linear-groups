@@ -11,6 +11,7 @@ arithmetic and linear groups.
    :caption: Guide & Algorithms
 
    subdivision
+   equivariant
    solvers
 
 .. toctree::
