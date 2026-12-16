@@ -77,7 +77,7 @@ def test_torsion_and_farrell_tate():
 
 
 def test_free_g_resolution_sl2z():
-    """Verify Wall's perturbation FreeGResolution on SL_2(Z)."""
+    """Verify Wall's perturbation FreeGResolution on SL_2(Z) and SL_3(Z)."""
     gdir = "/opt/homebrew/Cellar/gap/4.13.0/libexec/pkg/hap/lib/Perturbations/Gcomplexes"
     if not os.path.isdir(gdir):
         print("test_free_g_resolution_sl2z: SKIPPED (HAP Gcomplexes not found)")
@@ -90,6 +90,15 @@ def test_free_g_resolution_sl2z():
         M2 = F.cochain_sage_matrix(d + 1, ring=ZZ)
         assert (M2 * M1).is_zero()
     assert F.group_cohomology(3, ring=ZZ) == {0: (0,), 1: (), 2: (12,), 3: ()}
+
+    G3 = load_hap_gcomplex(os.path.join(gdir, "SL3Z.gz"))
+    R3 = rigid_facets_subdivision(G3)
+    F3 = free_g_resolution(R3, max_deg=4)
+    for d in range(3):
+        M1 = F3.cochain_sage_matrix(d, ring=ZZ)
+        M2 = F3.cochain_sage_matrix(d + 1, ring=ZZ)
+        assert (M2 * M1).is_zero()
+    assert F3.group_cohomology(3, ring=ZZ) == {0: (0,), 1: (), 2: (), 3: (2, 2)}
 
 
 if __name__ == "__main__":

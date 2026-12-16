@@ -588,6 +588,32 @@ def free_g_resolution(gcomplex, max_deg=3):
         coset_cache[ck] = best
         return best
 
+    smith_cache = {}
+
+    def solve_zz(stab_key, q_deg, dk, rhs_vec):
+        ck = (stab_key, q_deg)
+        res_s = smith_cache.get(ck)
+        if res_s is None:
+            S, U, V = dk.smith_form()
+            diag = [S[i, i] for i in range(min(S.nrows(), S.ncols()))]
+            res_s = (diag, U, V)
+            smith_cache[ck] = res_s
+        diag, U, V = res_s
+        y = U * rhs_vec
+        z = vector(ZZ, dk.ncols())
+        for i, d_val in enumerate(diag):
+            if d_val == 0:
+                if y[i] != 0:
+                    raise ValueError("No integer solution in fiber lift (y[i] != 0)")
+            else:
+                if y[i] % d_val != 0:
+                    raise ValueError("No integer solution in fiber lift (divisibility)")
+                z[i] = y[i] // d_val
+        for i in range(len(diag), len(y)):
+            if y[i] != 0:
+                raise ValueError("No integer solution in fiber lift (tail)")
+        return V * z
+
     def lift_fiber(rhs_dict, target_fib_q):
         """Solve d_0(x) = rhs_dict for x in fiber degree `target_fib_q`."""
         # Group rhs_dict by (p, ci, coset_rep)
@@ -599,6 +625,7 @@ def free_g_resolution(gcomplex, max_deg=3):
         sol_dict = {}
         for (p, ci, rep), items in grouped.items():
             cell = gcomplex.levels[p][ci]
+            stab_key = frozenset(cell["stab_set"])
             res = get_res(cell["stab_set"])
             m = len(res["elts"])
             rq_rhs = res["ranks"][target_fib_q - 1]
@@ -614,7 +641,7 @@ def free_g_resolution(gcomplex, max_deg=3):
             if rhs_vec.is_zero():
                 continue
             dk = res["diffs"][target_fib_q]
-            sol_vec = dk.solve_right(rhs_vec)
+            sol_vec = solve_zz(stab_key, target_fib_q, dk, rhs_vec)
             for fj_sol in range(rk_sol):
                 off = fj_sol * m
                 for h_idx in range(m):
