@@ -1,0 +1,25 @@
+# Writeups, papers, and historical archive (excluded from code-only repo)
+papers/
+docs/
+archive/
+*.pdf
+*.tex
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+
+# Scratch exports and logs
+tmp/
+tmp_*/
+logs/
+
+# OS / Python / Sage artifacts
+.DS_Store
+__pycache__/
+*.py[cod]
+*.sage.py
