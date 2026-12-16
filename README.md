@@ -120,6 +120,18 @@ Expected output: `[[1]]` in degree $0$ and an `11x2` matrix in degree $1$.
    ```
    Expected dimensions for deg `0..12`: `[1, 0, 0, 2, 1, 2, 2, 2, 5, 4, 3, 6, 7]`.
 
+### 4. $\mathrm{GL}_3(\mathbb{Z}[i, 1/2])$ Reduction & Centralizer Intersection
+
+1. Verify the $\mathrm{GL}_3(R)$ $s=4$ structural bounds and Hilbert series identity:
+   ```bash
+   python3 scripts/sl3_zi2/verify_gl3_analysis.py
+   ```
+2. Compute the $\mathcal{A}_2(\mathrm{GL}_3(R))$ centralizer intersection Hilbert series for degrees `0..8`:
+   ```bash
+   sage -python scripts/sl3_zi2/centralizer_intersection_gl3.py
+   ```
+   Expected dimensions for deg `0..8`: `[1, 2, 2, 4, 7, 10, 14, 18, 25]`.
+
 ---
 
 ## Adding a New Case
