@@ -100,6 +100,15 @@ def test_free_g_resolution_sl2z():
         assert (M2 * M1).is_zero()
     assert F3.group_cohomology(3, ring=ZZ) == {0: (0,), 1: (), 2: (), 3: (2, 2)}
 
+    GL2 = load_hap_gcomplex(os.path.join(gdir, "GL2O-1.gz"))
+    RL2 = rigid_facets_subdivision(GL2)
+    FL2 = free_g_resolution(RL2, max_deg=4)
+    for d in range(3):
+        M1 = FL2.cochain_sage_matrix(d, ring=ZZ)
+        M2 = FL2.cochain_sage_matrix(d + 1, ring=ZZ)
+        assert (M2 * M1).is_zero()
+    assert FL2.group_cohomology(3, ring=ZZ) == {0: (0,), 1: (), 2: (2, 4), 3: (2, 6)}
+
 
 if __name__ == "__main__":
     test_finite_group_cohomology()

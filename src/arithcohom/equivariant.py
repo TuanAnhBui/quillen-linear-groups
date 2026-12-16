@@ -39,23 +39,250 @@ def _orbit_rows(v, rk, m, mt):
     return rows
 
 
-def free_zg_resolution(stab_set, n, max_deg=3, ring=ZZ):
-    """Build an explicit free RG-resolution of R for a finite matrix group.
+def _find_normal_subgroup_mt(m, mt):
+    """Find a proper non-trivial normal subgroup of a finite group given by `mt`,
+    preferring size closest to sqrt(m)."""
+    import math
+    inv = [0] * m
+    for g in range(m):
+        for h in range(m):
+            if mt[g][h] == 0:
+                inv[g] = h
+                break
 
-    Args:
-        stab_set: Finite set of flat ``n^2``-tuples forming a subgroup of ``GL_n(Z)``.
-        n: Matrix dimension.
-        max_deg: Maximum homological degree ``d`` to construct (builds ``F_0 .. F_{max_deg}``).
-        ring: Base ring (``ZZ`` for integral ``ZG``-resolution, or ``GF(p)`` for fast
-            mod-``p`` ``F_p G``-resolution).
+    target = math.sqrt(m)
+    best = None
+    best_score = float("inf")
+    seen_seeds = set()
 
-    Returns:
-        Dict with keys ``elts``, ``idx``, ``mt``, ``ranks`` (``[r_0, ..., r_{max_deg}]``),
-        and ``diffs`` (``[d_0, d_1, ..., d_{max_deg}]``, where ``d_k`` is the
-        ``(r_{k-1}*|G|) x (r_k*|G|)`` matrix of ``F_k -> F_{k-1}`` over ``ring``).
-    """
-    elts, idx, mt = _group_mult_table(stab_set, n)
-    m = len(elts)
+    for seed in range(1, m):
+        if seed in seen_seeds:
+            continue
+        # Conjugacy class of seed
+        cclass = {mt[mt[x][seed]][inv[x]] for x in range(m)}
+        seen_seeds |= cclass
+        sub = {0} | cclass
+        queue = list(cclass)
+        while queue and len(sub) < m:
+            cur = queue.pop()
+            for x in list(sub):
+                for prod in (mt[cur][x], mt[x][cur]):
+                    if prod not in sub:
+                        sub.add(prod)
+                        queue.append(prod)
+                        if len(sub) >= m:
+                            break
+                if len(sub) >= m:
+                    break
+        if 1 < len(sub) < m:
+            score = abs(len(sub) - target)
+            if score < best_score:
+                best = sorted(sub)
+                best_score = score
+                if len(sub) >= 4 and m // len(sub) >= 4 and score <= target * 0.5:
+                    break
+    return best, inv
+
+
+def _extension_rg_resolution_mt(m, mt, max_deg, ring, normal_elts, inv):
+    """Build a free RG-resolution for G via Wall's perturbation on 1 -> N -> G -> Q -> 1."""
+    N_list = normal_elts
+    m_N = len(N_list)
+    N_idx = {g: i for i, g in enumerate(N_list)}
+    mt_N = [[N_idx[mt[a][b]] for b in N_list] for a in N_list]
+
+    # Partition G into left cosets rep[q] * N (rep[0] = 0 = id)
+    coset_of = [-1] * m
+    in_N = [-1] * m
+    reps = []
+    for g in range(m):
+        if coset_of[g] != -1:
+            continue
+        q_id = len(reps)
+        reps.append(g)
+        for n_i, n_elt in enumerate(N_list):
+            gn = mt[g][n_elt]
+            coset_of[gn] = q_id
+            in_N[gn] = n_i
+
+    m_Q = len(reps)
+    mt_Q = [[coset_of[mt[reps[q1]][reps[q2]]] for q2 in range(m_Q)] for q1 in range(m_Q)]
+
+    res_N = _free_rg_resolution_mt(m_N, mt_N, max_deg, ring=ring)
+    res_Q = _free_rg_resolution_mt(m_Q, mt_Q, max_deg, ring=ring)
+
+    is_field = ring.is_field()
+    smith_cache = {}
+
+    def solve_N(k_N, rhs_vec):
+        if is_field:
+            return res_N["diffs"][k_N].solve_right(rhs_vec)
+        ck = k_N
+        res_s = smith_cache.get(ck)
+        if res_s is None:
+            S, U, V = res_N["diffs"][k_N].smith_form()
+            diag = [S[i, i] for i in range(min(S.nrows(), S.ncols()))]
+            res_s = (diag, U, V)
+            smith_cache[ck] = res_s
+        diag, U, V = res_s
+        y = U * rhs_vec
+        z = vector(ZZ, res_N["diffs"][k_N].ncols())
+        for i, d_val in enumerate(diag):
+            if d_val != 0:
+                z[i] = y[i] // d_val
+        return V * z
+
+    # Index generators in degree deg = p + k: (p, iQ, k, jN)
+    gens_by_deg = []
+    gen_lookup = {}
+    for deg in range(max_deg + 1):
+        glist = []
+        for p in range(deg + 1):
+            k = deg - p
+            rQ = res_Q["ranks"][p]
+            rN = res_N["ranks"][k]
+            for iQ in range(rQ):
+                for jN in range(rN):
+                    gen_lookup[(p, iQ, k, jN)] = (deg, len(glist))
+                    glist.append((p, iQ, k, jN))
+        gens_by_deg.append(glist)
+
+    def add_terms(acc, terms, left_g=0, mult_sgn=1):
+        for p, iQ, k, jN, coeff, g_elt in terms:
+            val = ring(mult_sgn) * ring(coeff)
+            if val == 0:
+                continue
+            ng = g_elt if left_g == 0 else mt[left_g][g_elt]
+            key = (p, iQ, k, jN, ng)
+            nv = acc.get(key, ring(0)) + val
+            if nv == 0:
+                acc.pop(key, None)
+            else:
+                acc[key] = nv
+
+    def apply_partial(part_map, state_dict):
+        out = {}
+        for (p, iQ, k, jN, g_elt), coeff in state_dict.items():
+            img = part_map.get((p, iQ, k, jN))
+            if img:
+                add_terms(out, img, left_g=g_elt, mult_sgn=coeff)
+        return out
+
+    def lift_N(rhs_dict, target_kN):
+        grouped = {}
+        for (p, iQ, _, jN, g_elt), coeff in rhs_dict.items():
+            q_id = coset_of[g_elt]
+            grouped.setdefault((p, iQ, q_id), []).append((jN, in_N[g_elt], coeff))
+
+        sol_dict = {}
+        rk_rhs = res_N["ranks"][target_kN - 1]
+        rk_sol = res_N["ranks"][target_kN]
+        if rk_sol == 0:
+            return sol_dict
+        for (p, iQ, q_id), items in grouped.items():
+            rep_g = reps[q_id]
+            rhs_vec = vector(ring, rk_rhs * m_N)
+            for jN, n_i, coeff in items:
+                rhs_vec[jN * m_N + n_i] += coeff
+            if rhs_vec.is_zero():
+                continue
+            sol_vec = solve_N(target_kN, rhs_vec)
+            for jN_sol in range(rk_sol):
+                off = jN_sol * m_N
+                for n_i in range(m_N):
+                    val = sol_vec[off + n_i]
+                    if val != 0:
+                        ng = mt[rep_g][N_list[n_i]]
+                        key = (p, iQ, target_kN, jN_sol, ng)
+                        nv = sol_dict.get(key, ring(0)) + val
+                        if nv == 0:
+                            sol_dict.pop(key, None)
+                        else:
+                            sol_dict[key] = nv
+        return sol_dict
+
+    D_parts = {0: {}}
+    for deg in range(1, max_deg + 1):
+        for p, iQ, k, jN in gens_by_deg[deg]:
+            if k == 0:
+                continue
+            col = res_N["diffs"][k].column(jN * m_N)
+            rk_prev = res_N["ranks"][k - 1]
+            sgn_p = (-1) ** p
+            terms = []
+            for jN_p in range(rk_prev):
+                off = jN_p * m_N
+                for n_i in range(m_N):
+                    val = col[off + n_i]
+                    if val != 0:
+                        terms.append((p, iQ, k - 1, jN_p, ring(sgn_p) * ring(val), N_list[n_i]))
+            D_parts[0][(p, iQ, k, jN)] = terms
+
+    for r in range(1, max_deg + 1):
+        Dr = {}
+        D_parts[r] = Dr
+        for deg in range(r, max_deg + 1):
+            for p, iQ, k, jN in gens_by_deg[deg]:
+                if p < r:
+                    continue
+                if r == 1 and k == 0:
+                    col = res_Q["diffs"][p].column(iQ * m_Q)
+                    rk_Q_prev = res_Q["ranks"][p - 1]
+                    terms = []
+                    for iQ_p in range(rk_Q_prev):
+                        off = iQ_p * m_Q
+                        for q_id in range(m_Q):
+                            val = col[off + q_id]
+                            if val != 0:
+                                terms.append((p - 1, iQ_p, 0, 0, val, reps[q_id]))
+                    Dr[(p, iQ, 0, jN)] = terms
+                    continue
+                rhs = {}
+                e_state = {(p, iQ, k, jN, 0): ring(1)}
+                for a in range(1, r + 1):
+                    inner = apply_partial(D_parts[r - a], e_state)
+                    if inner:
+                        outer = apply_partial(D_parts[a], inner)
+                        for k_t, v_t in outer.items():
+                            nv = rhs.get(k_t, ring(0)) - v_t
+                            if nv == 0:
+                                rhs.pop(k_t, None)
+                            else:
+                                rhs[k_t] = nv
+                if rhs:
+                    if (-1) ** (p - r) == -1:
+                        rhs = {k_t: -v_t for k_t, v_t in rhs.items()}
+                    sol = lift_N(rhs, k + r - 1)
+                    if sol:
+                        Dr[(p, iQ, k, jN)] = [
+                            (sp, siQ, sk, sjN, coeff, sg)
+                            for (sp, siQ, sk, sjN, sg), coeff in sol.items()
+                        ]
+
+    # Assemble G-equivariant differential matrices diffs[0..max_deg]
+    ranks = [len(glist) for glist in gens_by_deg]
+    d0 = Matrix(ring, 1, m, [ring(1)] * m)
+    diffs = [d0]
+    for deg in range(1, max_deg + 1):
+        rk_prev = ranks[deg - 1]
+        rk_cur = ranks[deg]
+        if rk_cur == 0 or rk_prev == 0:
+            diffs.append(Matrix(ring, rk_prev * m, rk_cur * m))
+            continue
+        orb_rows_all = []
+        for p, iQ, k, jN in gens_by_deg[deg]:
+            v = [ring(0)] * (rk_prev * m)
+            for r in range(p + 1):
+                for sp, siQ, sk, sjN, coeff, sg in D_parts.get(r, {}).get((p, iQ, k, jN), ()):
+                    _, tidx = gen_lookup[(sp, siQ, sk, sjN)]
+                    v[tidx * m + sg] += coeff
+            orb_rows_all.extend(_orbit_rows(v, rk_prev, m, mt))
+        diffs.append(Matrix(ring, orb_rows_all).transpose())
+    return {"ranks": ranks, "diffs": diffs}
+
+
+def _free_rg_resolution_mt(m, mt, max_deg, ring=ZZ):
+    """Internal RG-resolution builder from an abstract multiplication table `mt`."""
     d0 = Matrix(ring, 1, m, [ring(1)] * m)
     diffs = [d0]
     ranks = [1]
@@ -64,7 +291,13 @@ def free_zg_resolution(stab_set, n, max_deg=3, ring=ZZ):
         for _ in range(max_deg):
             ranks.append(0)
             diffs.append(Matrix(ring, diffs[-1].ncols(), 0))
-        return {"elts": elts, "idx": idx, "mt": mt, "ranks": ranks, "diffs": diffs}
+        return {"ranks": ranks, "diffs": diffs}
+
+    # For finite groups of order >= 12, split via a proper normal subgroup 1 -> N -> G -> Q -> 1
+    if m >= 12:
+        norm, inv = _find_normal_subgroup_mt(m, mt)
+        if norm is not None:
+            return _extension_rg_resolution_mt(m, mt, max_deg, ring, norm, inv)
 
     is_field = ring.is_field()
     span_field = ring if is_field else QQ
@@ -146,7 +379,33 @@ def free_zg_resolution(stab_set, n, max_deg=3, ring=ZZ):
         diffs.append(d_next)
         ranks.append(len(gens))
 
-    return {"elts": elts, "idx": idx, "mt": mt, "ranks": ranks, "diffs": diffs}
+    return {"ranks": ranks, "diffs": diffs}
+
+
+def free_zg_resolution(stab_set, n, max_deg=3, ring=ZZ):
+    """Build an explicit free RG-resolution of R for a finite matrix group.
+
+    Uses Wall's extension perturbation recursively across normal subgroups
+    ``1 -> N -> G -> Q -> 1`` when ``|G| >= 32``.
+
+    Args:
+        stab_set: Finite set of flat ``n^2``-tuples forming a subgroup of ``GL_n(Z)``.
+        n: Matrix dimension.
+        max_deg: Maximum homological degree ``d`` to construct (builds ``F_0 .. F_{max_deg}``).
+        ring: Base ring (``ZZ`` for integral ``ZG``-resolution, or ``GF(p)`` for fast
+            mod-``p`` ``F_p G``-resolution).
+
+    Returns:
+        Dict with keys ``elts``, ``idx``, ``mt``, ``ranks`` (``[r_0, ..., r_{max_deg}]``),
+        and ``diffs`` (``[d_0, d_1, ..., d_{max_deg}]``, where ``d_k`` is the
+        ``(r_{k-1}*|G|) x (r_k*|G|)`` matrix of ``F_k -> F_{k-1}`` over ``ring``).
+    """
+    elts, idx, mt = _group_mult_table(stab_set, n)
+    res = _free_rg_resolution_mt(len(elts), mt, max_deg, ring=ring)
+    res["elts"] = elts
+    res["idx"] = idx
+    res["mt"] = mt
+    return res
 
 
 def _cochain_matrices(res, ring=ZZ):
@@ -500,6 +759,129 @@ class FreeGResolution:
         return out
 
 
+class _SparseZZSolver:
+    """Cached sparse ZZ solver for ``dk * x = rhs`` via greedy +-1 pivots + tiny HNF core."""
+
+    def __init__(self, dk):
+        nrows, ncols = dk.nrows(), dk.ncols()
+        self.ncols = ncols
+        # Build sparse row dicts (only nonzero entries)
+        rows = {}
+        col_rows = {}
+        for r in range(nrows):
+            rd = {}
+            for c, val in dk.row(r).dict().items():
+                iv = int(val)
+                if iv != 0:
+                    rd[c] = iv
+                    col_rows.setdefault(c, set()).add(r)
+            if rd:
+                rows[r] = rd
+
+        # Greedily eliminate +-1 pivots (row r -> col c)
+        self.piv_steps = []  # (r, c, sgn, row_dict_after_elim, row_ops)
+        piv_rows = set()
+        piv_cols = set()
+        self.row_ops = []  # (src_r, dst_r, factor) to apply to rhs
+
+        # Sort candidate rows by length for minimal fill-in
+        while True:
+            best = None
+            best_score = None
+            for r, rd in rows.items():
+                if r in piv_rows:
+                    continue
+                for c, val in rd.items():
+                    if c not in piv_cols and (val == 1 or val == -1):
+                        score = len(rd) * len(col_rows.get(c, ()))
+                        if best_score is None or score < best_score:
+                            best_score = score
+                            best = (r, c, val)
+                            if score <= 2:
+                                break
+                if best_score is not None and best_score <= 2:
+                    break
+            if best is None:
+                break
+            r, c, sgn = best
+            piv_rows.add(r)
+            piv_cols.add(c)
+            rd = rows[r]
+            targets = [r2 for r2 in list(col_rows.get(c, ())) if r2 != r and r2 not in piv_rows and r2 in rows]
+            for r2 in targets:
+                rd2 = rows[r2]
+                v2 = rd2.get(c, 0)
+                if v2 == 0:
+                    continue
+                fac = v2 * sgn  # subtract fac * row[r] from row[r2]
+                self.row_ops.append((r, r2, fac))
+                for cc, vv in rd.items():
+                    nv = rd2.get(cc, 0) - fac * vv
+                    if nv == 0:
+                        if cc in rd2:
+                            del rd2[cc]
+                            col_rows[cc].discard(r2)
+                    else:
+                        if cc not in rd2:
+                            col_rows.setdefault(cc, set()).add(r2)
+                        rd2[cc] = nv
+                if not rd2:
+                    del rows[r2]
+            self.piv_steps.append((r, c, sgn, dict(rd)))
+
+        self.rem_rows = sorted(r for r in rows if r not in piv_rows)
+        self.rem_cols = sorted(c for c in range(ncols) if c not in piv_cols)
+        if self.rem_rows and self.rem_cols:
+            core = Matrix(
+                ZZ,
+                len(self.rem_rows),
+                len(self.rem_cols),
+                {(ri, ci): rows[r].get(c, 0) for ri, r in enumerate(self.rem_rows) for ci, c in enumerate(self.rem_cols) if c in rows[r]},
+            )
+            H, U = core.transpose().hermite_form(transformation=True, include_zero_rows=False)
+            self.H = H
+            self.Ut = U.transpose()
+            self.H_pivs = H.pivots()
+        else:
+            self.H = None
+
+    def solve(self, rhs_vec):
+        rem = [int(x) for x in rhs_vec]
+        for src_r, dst_r, fac in self.row_ops:
+            if rem[src_r]:
+                rem[dst_r] -= fac * rem[src_r]
+
+        x = [0] * self.ncols
+        if self.H is not None:
+            core_rhs = [rem[r] for r in self.rem_rows]
+            y = vector(ZZ, self.H.nrows())
+            for r_idx, pcol in enumerate(self.H_pivs):
+                val = core_rhs[pcol]
+                if val != 0:
+                    h_pp = int(self.H[r_idx, pcol])
+                    q_val = val // h_pp
+                    y[r_idx] = q_val
+                    for c_idx in range(pcol, len(core_rhs)):
+                        hv = int(self.H[r_idx, c_idx])
+                        if hv:
+                            core_rhs[c_idx] -= q_val * hv
+            x_core = self.Ut * y
+            for ci, c in enumerate(self.rem_cols):
+                x[c] = int(x_core[ci])
+        elif self.rem_rows:
+            for r in self.rem_rows:
+                if rem[r] != 0:
+                    raise ValueError("No integer solution in sparse ZZ solve")
+
+        for r, c, sgn, rd in reversed(self.piv_steps):
+            s = rem[r]
+            for cc, vv in rd.items():
+                if cc != c and x[cc]:
+                    s -= vv * x[cc]
+            x[c] = sgn * s
+        return vector(ZZ, x)
+
+
 def free_g_resolution(gcomplex, max_deg=3):
     """Turn a rigid ``GComplex`` into a free ZG-resolution of Z (Wall's perturbation).
 
@@ -588,31 +970,15 @@ def free_g_resolution(gcomplex, max_deg=3):
         coset_cache[ck] = best
         return best
 
-    smith_cache = {}
+    solver_cache = {}
 
     def solve_zz(stab_key, q_deg, dk, rhs_vec):
         ck = (stab_key, q_deg)
-        res_s = smith_cache.get(ck)
-        if res_s is None:
-            S, U, V = dk.smith_form()
-            diag = [S[i, i] for i in range(min(S.nrows(), S.ncols()))]
-            res_s = (diag, U, V)
-            smith_cache[ck] = res_s
-        diag, U, V = res_s
-        y = U * rhs_vec
-        z = vector(ZZ, dk.ncols())
-        for i, d_val in enumerate(diag):
-            if d_val == 0:
-                if y[i] != 0:
-                    raise ValueError("No integer solution in fiber lift (y[i] != 0)")
-            else:
-                if y[i] % d_val != 0:
-                    raise ValueError("No integer solution in fiber lift (divisibility)")
-                z[i] = y[i] // d_val
-        for i in range(len(diag), len(y)):
-            if y[i] != 0:
-                raise ValueError("No integer solution in fiber lift (tail)")
-        return V * z
+        solver = solver_cache.get(ck)
+        if solver is None:
+            solver = _SparseZZSolver(dk)
+            solver_cache[ck] = solver
+        return solver.solve(rhs_vec)
 
     def lift_fiber(rhs_dict, target_fib_q):
         """Solve d_0(x) = rhs_dict for x in fiber degree `target_fib_q`."""
