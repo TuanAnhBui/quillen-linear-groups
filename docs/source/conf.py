@@ -20,6 +20,7 @@ napoleon_numpy_docstring = False
 napoleon_include_init_with_doc = True
 
 autodoc_member_order = "bysource"
+autodoc_mock_imports = ["sage", "numpy"]
 autodoc_default_options = {
     "members": True,
     "undoc-members": False,

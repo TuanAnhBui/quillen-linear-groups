@@ -81,10 +81,13 @@ See [examples/sl3_zi2_paper/README.md](examples/sl3_zi2_paper/README.md) for exp
 
 ## Documentation
 
-Full HTML documentation (API reference for all modules, algorithm details, and benchmarks against Bui–Rahm–Wendt *JPAA* 2019) is built with Sphinx:
+Online HTML documentation (API reference, subdivision optimizations, and benchmarks against Bui–Rahm–Wendt *JPAA* 2019) is published via GitHub Pages at:
+
+- https://tuananhbui.github.io/quillen-linear-groups/
+
+To build and view it locally:
 
 ```bash
 make -C docs html
+open docs/build/html/index.html
 ```
-
-Then open [docs/build/html/index.html](docs/build/html/index.html).
