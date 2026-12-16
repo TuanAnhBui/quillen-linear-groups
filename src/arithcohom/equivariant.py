@@ -259,7 +259,7 @@ def _extension_rg_resolution_mt(m, mt, max_deg, ring, normal_elts, inv):
                             for (sp, siQ, sk, sjN, sg), coeff in sol.items()
                         ]
 
-    # Assemble G-equivariant differential matrices diffs[0..max_deg]
+    # Assemble G-equivariant differential matrices sparsely (avoids 28s dense list allocation!)
     ranks = [len(glist) for glist in gens_by_deg]
     d0 = Matrix(ring, 1, m, [ring(1)] * m)
     diffs = [d0]
@@ -267,18 +267,143 @@ def _extension_rg_resolution_mt(m, mt, max_deg, ring, normal_elts, inv):
         rk_prev = ranks[deg - 1]
         rk_cur = ranks[deg]
         if rk_cur == 0 or rk_prev == 0:
-            diffs.append(Matrix(ring, rk_prev * m, rk_cur * m))
+            diffs.append(Matrix(ring, rk_prev * m, rk_cur * m, sparse=True))
             continue
-        orb_rows_all = []
-        for p, iQ, k, jN in gens_by_deg[deg]:
-            v = [ring(0)] * (rk_prev * m)
+        entries = {}
+        for gen_i, (p, iQ, k, jN) in enumerate(gens_by_deg[deg]):
+            col0 = {}
             for r in range(p + 1):
                 for sp, siQ, sk, sjN, coeff, sg in D_parts.get(r, {}).get((p, iQ, k, jN), ()):
                     _, tidx = gen_lookup[(sp, siQ, sk, sjN)]
-                    v[tidx * m + sg] += coeff
-            orb_rows_all.extend(_orbit_rows(v, rk_prev, m, mt))
-        diffs.append(Matrix(ring, orb_rows_all).transpose())
+                    key_0 = (tidx, sg)
+                    nv = col0.get(key_0, ring(0)) + coeff
+                    if nv == 0:
+                        col0.pop(key_0, None)
+                    else:
+                        col0[key_0] = nv
+            base_c = gen_i * m
+            for g in range(m):
+                mg = mt[g]
+                c_idx = base_c + g
+                for (tidx, sg), val in col0.items():
+                    entries[(tidx * m + mg[sg], c_idx)] = val
+        diffs.append(Matrix(ring, rk_prev * m, rk_cur * m, entries, sparse=True))
     return {"ranks": ranks, "diffs": diffs}
+
+
+def _sparse_zz_kernel(dk):
+    """Compute a Z-basis matrix of ``ker(dk)`` using sparse +-1 column elimination
+    before falling back to Sage's ``right_kernel`` only on any tiny non-unit core.
+    """
+    nrows, ncols = dk.nrows(), dk.ncols()
+    if ncols == 0:
+        return Matrix(ZZ, 0, 0)
+    if nrows == 0:
+        return Matrix(ZZ, ncols, ncols, 1)
+
+    # Sparse columns of dk (col -> {row: val}) and transformation V (col -> {orig_col: val})
+    cols = {}
+    row_cols = {}
+    V = {c: {c: 1} for c in range(ncols)}
+    for (r, c), val in dk.dict().items():
+        iv = int(val)
+        if iv != 0:
+            cols.setdefault(c, {})[r] = iv
+            row_cols.setdefault(r, set()).add(c)
+
+    zero_cols = [c for c in range(ncols) if c not in cols]
+    piv_cols = set()
+    piv_rows = set()
+
+    while True:
+        best = None
+        best_score = None
+        for c, cd in cols.items():
+            if c in piv_cols:
+                continue
+            for r, val in cd.items():
+                if r not in piv_rows and (val == 1 or val == -1):
+                    score = len(cd) * len(row_cols.get(r, ()))
+                    if best_score is None or score < best_score:
+                        best_score = score
+                        best = (r, c, val)
+                        if score <= 2:
+                            break
+            if best_score is not None and best_score <= 2:
+                break
+        if best is None:
+            break
+        r, c, sgn = best
+        piv_rows.add(r)
+        piv_cols.add(c)
+        cd = cols[c]
+        vc = V[c]
+        targets = [c2 for c2 in list(row_cols.get(r, ())) if c2 != c and c2 not in piv_cols and c2 in cols]
+        for c2 in targets:
+            cd2 = cols[c2]
+            v2 = cd2.get(r, 0)
+            if v2 == 0:
+                continue
+            fac = v2 * sgn
+            for rr, vv in cd.items():
+                nv = cd2.get(rr, 0) - fac * vv
+                if nv == 0:
+                    if rr in cd2:
+                        del cd2[rr]
+                        row_cols[rr].discard(c2)
+                else:
+                    if rr not in cd2:
+                        row_cols.setdefault(rr, set()).add(c2)
+                    cd2[rr] = nv
+            vc2 = V[c2]
+            for oc, ov in vc.items():
+                nv = vc2.get(oc, 0) - fac * ov
+                if nv == 0:
+                    vc2.pop(oc, None)
+                else:
+                    vc2[oc] = nv
+            if not cd2:
+                del cols[c2]
+                zero_cols.append(c2)
+
+    basis_rows = [V[c] for c in zero_cols]
+    rem_cols = sorted(c for c in cols if c not in piv_cols)
+    rem_rows = sorted(r for r in range(nrows) if r not in piv_rows and row_cols.get(r))
+    if rem_cols:
+        if not rem_rows:
+            for c in rem_cols:
+                basis_rows.append(V[c])
+        else:
+            core = Matrix(
+                ZZ,
+                len(rem_rows),
+                len(rem_cols),
+                {(ri, ci): cols[c][r] for ri, r in enumerate(rem_rows) for ci, c in enumerate(rem_cols) if r in cols[c]},
+            )
+            K_core = core.right_kernel().matrix()
+            for r_i in range(K_core.nrows()):
+                comb = {}
+                for ci, coeff in K_core.row(r_i).dict().items():
+                    iv = int(coeff)
+                    if iv == 0:
+                        continue
+                    for oc, ov in V[rem_cols[ci]].items():
+                        nv = comb.get(oc, 0) + iv * ov
+                        if nv == 0:
+                            comb.pop(oc, None)
+                        else:
+                            comb[oc] = nv
+                if comb:
+                    basis_rows.append(comb)
+
+    if not basis_rows:
+        return Matrix(ZZ, 0, ncols)
+    return Matrix(
+        ZZ,
+        len(basis_rows),
+        ncols,
+        {(ri, c): v for ri, row in enumerate(basis_rows) for c, v in row.items()},
+    )
 
 
 def _free_rg_resolution_mt(m, mt, max_deg, ring=ZZ):
@@ -310,7 +435,7 @@ def _free_rg_resolution_mt(m, mt, max_deg, ring=ZZ):
             diffs.append(Matrix(ring, 0, 0))
             continue
 
-        B = dk.right_kernel().matrix()
+        B = dk.right_kernel().matrix() if is_field else _sparse_zz_kernel(dk)
         dimK = B.nrows()
         if dimK == 0:
             ranks.append(0)
@@ -360,20 +485,26 @@ def _free_rg_resolution_mt(m, mt, max_deg, ring=ZZ):
                 break
 
         if not is_field:
-            # Verify exact ZZ-span via HNF once; add any missing torsion-index rows
+            # Verify exact ZZ-span via HNF once; if all HNF pivots are 1 and nrows == dimK, span is already full ZZ!
             span_mat = Matrix(ZZ, orb_rows_all).hermite_form(include_zero_rows=False)
-            for r_i in range(dimK):
-                v = B[r_i]
-                try:
-                    coeffs = span_mat.solve_left(v)
-                    if all(c in ZZ for c in coeffs):
-                        continue
-                except ValueError:
-                    pass
-                gens.append(v)
-                orbs = _orbit_rows(v, rk, m, mt)
-                orb_rows_all.extend(orbs)
-                span_mat = Matrix(ZZ, orb_rows_all).hermite_form(include_zero_rows=False)
+            pivs_h = span_mat.pivots()
+            need_check = not (
+                span_mat.nrows() == dimK
+                and all(span_mat[r_idx, pcol] == 1 for r_idx, pcol in enumerate(pivs_h))
+            )
+            if need_check:
+                for r_i in range(dimK):
+                    v = B[r_i]
+                    try:
+                        coeffs = span_mat.solve_left(v)
+                        if all(c in ZZ for c in coeffs):
+                            continue
+                    except ValueError:
+                        pass
+                    gens.append(v)
+                    orbs = _orbit_rows(v, rk, m, mt)
+                    orb_rows_all.extend(orbs)
+                    span_mat = Matrix(ZZ, orb_rows_all).hermite_form(include_zero_rows=False)
 
         d_next = Matrix(ring, orb_rows_all).transpose()
         diffs.append(d_next)
@@ -765,18 +896,14 @@ class _SparseZZSolver:
     def __init__(self, dk):
         nrows, ncols = dk.nrows(), dk.ncols()
         self.ncols = ncols
-        # Build sparse row dicts (only nonzero entries)
+        # Build sparse row dicts in a single pass
         rows = {}
         col_rows = {}
-        for r in range(nrows):
-            rd = {}
-            for c, val in dk.row(r).dict().items():
-                iv = int(val)
-                if iv != 0:
-                    rd[c] = iv
-                    col_rows.setdefault(c, set()).add(r)
-            if rd:
-                rows[r] = rd
+        for (r, c), val in dk.dict().items():
+            iv = int(val)
+            if iv != 0:
+                rows.setdefault(r, {})[c] = iv
+                col_rows.setdefault(c, set()).add(r)
 
         # Greedily eliminate +-1 pivots (row r -> col c)
         self.piv_steps = []  # (r, c, sgn, row_dict_after_elim, row_ops)
@@ -909,13 +1036,22 @@ def free_g_resolution(gcomplex, max_deg=3):
 
     res_cache = {}
 
-    def get_res(stab_set):
+    def get_res(stab_set, req_deg=max_deg):
         key = frozenset(stab_set)
         res = res_cache.get(key)
-        if res is None:
-            res = free_zg_resolution(stab_set, n, max_deg=max_deg, ring=ZZ)
+        if res is None or len(res["ranks"]) - 1 < req_deg:
+            res = free_zg_resolution(stab_set, n, max_deg=req_deg, ring=ZZ)
             res_cache[key] = res
         return res
+
+    # Pre-scan max fiber degree needed per stabilizer
+    req_deg_map = {}
+    for p in range(min(max_deg, max_p) + 1):
+        q = max_deg - p
+        for cell in gcomplex.levels[p]:
+            sk = frozenset(cell["stab_set"])
+            if q > req_deg_map.get(sk, -1):
+                req_deg_map[sk] = q
 
     # Index generators by degree: gens_by_deg[deg] = [(p, cell_idx, fib_gen), ...]
     gens_by_deg = []
@@ -925,7 +1061,8 @@ def free_g_resolution(gcomplex, max_deg=3):
         for p in range(min(deg, max_p) + 1):
             q = deg - p
             for cell_idx, cell in enumerate(gcomplex.levels[p]):
-                res = get_res(cell["stab_set"])
+                sk = frozenset(cell["stab_set"])
+                res = get_res(cell["stab_set"], req_deg_map[sk])
                 rq = res["ranks"][q]
                 for fj in range(rq):
                     gen_lookup[(p, cell_idx, q, fj)] = (deg, len(glist))
