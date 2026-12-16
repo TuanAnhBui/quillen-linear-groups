@@ -18,8 +18,11 @@ tmp/
 tmp_*/
 logs/
 
-# OS / Python / Sage artifacts
+# OS / Python / Sage / packaging artifacts
 .DS_Store
 __pycache__/
 *.py[cod]
 *.sage.py
+*.egg-info/
+build/
+dist/

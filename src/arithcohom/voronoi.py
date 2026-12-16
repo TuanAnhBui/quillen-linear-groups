@@ -1,0 +1,109 @@
+"""Ash's well-rounded retraction and Hermitian Voronoi form utilities over Q(sqrt(-d))."""
+import itertools
+from sage.all import matrix, vector, QQ, ZZ, pari
+
+
+def herm_to_real6(F, K):
+    """Embed a 3x3 Hermitian form F over K = Q(sqrt(-d)) as a 6x6 real symmetric matrix.
+
+    Args:
+        F: 3x3 positive-definite Hermitian matrix over K.
+        K: Imaginary quadratic Sage number field.
+
+    Returns:
+        6x6 rational symmetric matrix representing Re(u F v^*).
+    """
+    i = K.gen()
+    basis = [
+        vector(K, [1, 0, 0]), vector(K, [i, 0, 0]),
+        vector(K, [0, 1, 0]), vector(K, [0, i, 0]),
+        vector(K, [0, 0, 1]), vector(K, [0, 0, i]),
+    ]
+    M = matrix(QQ, 6, 6)
+    for r in range(6):
+        for c in range(6):
+            val = sum(basis[r][a] * F[a, b] * basis[c][b].conjugate() for a in range(3) for b in range(3))
+            M[r, c] = (val + val.conjugate()) / 2
+    return M
+
+
+def min_vectors(F, K, bound=None):
+    """Find minimal vectors (or short vectors up to bound) of Hermitian form F over O_K^3.
+
+    Args:
+        F: 3x3 positive-definite Hermitian matrix over K.
+        K: Imaginary quadratic Sage number field.
+        bound: Optional upper bound on F(v); if None, returns only minimal vectors.
+
+    Returns:
+        Tuple `(min_val, vecs)` where `min_val` is the minimum value of `v F v^*`
+        and `vecs` is the list of row vectors in O_K^3 within the bound.
+    """
+    i = K.gen()
+    M = herm_to_real6(F, K)
+    den = M.denominator()
+    Mint = (M * den).change_ring(ZZ)
+    if bound is None:
+        res = pari.qfminim(Mint, None, None, 2)
+    else:
+        b_int = ZZ((bound * den).ceil())
+        res = pari.qfminim(Mint, b_int, 5000, 2)
+    vecs_raw = res[2]
+    vecs = []
+    for col in range(vecs_raw.ncols()):
+        v6 = [ZZ(vecs_raw[r, col]) for r in range(6)]
+        vecs.append(vector(K, [v6[0] + i * v6[1], v6[2] + i * v6[3], v6[4] + i * v6[5]]))
+    min_val = min(v * F * v.conjugate() for v in vecs) if bound is not None else (vecs[0] * F * vecs[0].conjugate())
+    return min_val, vecs
+
+
+def retract_well_rounded(F, K):
+    """Retract a positive-definite 3x3 Hermitian form F onto the well-rounded locus.
+
+    Iteratively scales the F-orthogonal complement of span(Min(F)) until
+    span_C(Min(F)) has dimension 3 (Ash's well-rounded retraction).
+
+    Args:
+        F: 3x3 positive-definite Hermitian matrix over K.
+        K: Imaginary quadratic Sage number field.
+
+    Returns:
+        Tuple `(F_wr, min_vecs)` where `F_wr` is normalized to minimum 1 and
+        `min_vecs` is its minimal vector set of rank 3.
+    """
+    while True:
+        mv, vs = min_vectors(F, K)
+        W_mat = matrix(K, vs)
+        if W_mat.rank() == 3:
+            return F / mv, vs
+        W_basis = [vector(K, list(b)) for b in W_mat.row_space().basis()]
+        G_W = matrix(K, len(W_basis), len(W_basis), lambda a, b: W_basis[a] * F * W_basis[b].conjugate())
+        W_B = matrix(K, W_basis)
+        P_W = F * W_B.conjugate_transpose() * G_W.inverse() * W_B
+        P_perp = matrix(K, 3, 3, 1) - P_W
+        _, cand_vs = min_vectors(F, K, bound=4 * mv)
+        best_t = QQ(0)
+        for u in cand_vs:
+            u_perp = u * P_perp
+            if u_perp.is_zero():
+                continue
+            fw = (u * P_W) * F * (u * P_W).conjugate()
+            fp = u_perp * F * u_perp.conjugate()
+            if fw < mv:
+                t = (mv - fw) / fp
+                if t > best_t:
+                    best_t = t
+        max_b = mv + mv / best_t
+        if max_b > 4 * mv:
+            _, cand_vs2 = min_vectors(F, K, bound=max_b)
+            for u in cand_vs2:
+                u_perp = u * P_perp
+                if u_perp.is_zero():
+                    continue
+                fw = (u * P_W) * F * (u * P_W).conjugate()
+                fp = u_perp * F * u_perp.conjugate()
+                if fw < mv:
+                    t = (mv - fw) / fp
+                    if t > best_t:
+                        best_t = t
+        F = P_W * F * P_W.conjugate_transpose() + best_t * (P_perp * F * P_perp.conjugate_transpose())

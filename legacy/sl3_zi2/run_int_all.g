@@ -1,9 +1,9 @@
 LoadPackage("HAP");
-Read("./code/gap/various.gi");
-Read("./code/gap/inducemap.gi");
-Read("./code/gap/latex.gi");
-Read("./code/gap/cohomology.gi");
-Read("./code/gap/loader.gi");
+Read("./legacy/gap/various.gi");
+Read("./legacy/gap/inducemap.gi");
+Read("./legacy/gap/latex.gi");
+Read("./legacy/gap/cohomology.gi");
+Read("./legacy/gap/loader.gi");
 
 IsInGamma1:=function(x,prime)
     if not EuclideanRemainder(x[1][1]-1,prime)=0 then return false;fi;

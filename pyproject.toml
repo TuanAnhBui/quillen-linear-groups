@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arithcohom"
+version = "0.1.0"
+description = "SageMath package for equivariant cellular cohomology, unit-pivot integral reduction, and Bruhat-Tits spectral sequences of arithmetic groups."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Fast exact integral (ZZ) cohomology and induced map at s=4 for FullG0_G1
-using sparse unit-pivot elimination + Sage SNF on the tiny residual.
-Run from work/CIM/ with: sage -python scripts/compute_int_s4_fast.py
+"""Sparse unit-pivot (+/-1) integral (ZZ) cohomology and induced-map solver.
+
+Computes integral cohomology H^n(C^*; Z) = ker_left(B) / im(A) and induced
+cochain maps via two-stage unimodular elimination followed by Smith Normal Form
+on the compressed residual.
 """
 import heapq
 import re
@@ -13,6 +15,16 @@ HEADER_RE = re.compile(r'(\w+)\s*=\s*Matrix\(ZZ,(\d+),(\d+),sparse\s*=\s*True\)'
 ENTRY_RE = re.compile(r'\[(\d+),(\d+)\]\s*=\s*(-?\d+)')
 
 def load_dict(path):
+    """Parse a sparse ZZ SageMath matrix export into a row-major dictionary.
+
+    Args:
+        path: Path to a `.sage` file containing `Matrix(ZZ, nrows, ncols, sparse=True)`
+            and `M[r, c] = v` entries.
+
+    Returns:
+        Tuple `(nrows, ncols, rows)` where `rows` maps `row_idx -> {col_idx: int_val}`
+        for all nonzero entries.
+    """
     rows = {}
     nrows = ncols = None
     with open(path, 'r') as fh:
@@ -29,11 +41,28 @@ def load_dict(path):
     return nrows, ncols, rows
 
 def reduce_image_unit_pivots(nrows, ncols, rows):
-    """Row-reduce sparse ZZ matrix using +/-1 pivots; preserves row space (image)."""
+    """Row-reduce a sparse ZZ matrix using only unimodular (+/-1) pivots.
+
+    Eliminates +/-1 pivots in greedy Markowitz order (shortest active row,
+    then sparsest pivot column) without introducing fractions or altering the
+    integral row space (image).
+
+    Args:
+        nrows: Number of rows in the matrix.
+        ncols: Number of columns in the matrix.
+        rows: Mutable dict `{row_idx: {col_idx: int_val}}` (consumed in place).
+
+    Returns:
+        Tuple `(pivot_rows, residual_rows)` where `pivot_rows` is an ordered
+        list of `(pivot_col, pivot_val, row_dict)` and `residual_rows` holds
+        the remaining uneliminated rows (containing no +/-1 pivots in short rows).
+    """
     col_rows = {}
     for r, cols in rows.items():
         for c in cols:
             col_rows.setdefault(c, set()).add(r)
+
+    # Min-heap keyed by row nonzeros for Markowitz pivot selection.
     heap = [(len(cols), r) for r, cols in rows.items()]
     heapq.heapify(heap)
     pivot_rows = []
@@ -45,6 +74,8 @@ def reduce_image_unit_pivots(nrows, ncols, rows):
         if not cols:
             del rows[r]
             continue
+
+        # Choose a +/-1 entry in the sparsest column to minimize fill-in.
         best_c, best_cd = None, 10**9
         for c, v in cols.items():
             if v == 1 or v == -1:
@@ -55,11 +86,14 @@ def reduce_image_unit_pivots(nrows, ncols, rows):
                         break
         if best_c is None:
             continue
+
         piv_v = cols[best_c]
         pivot_rows.append((best_c, piv_v, dict(cols)))
         for c in cols:
             col_rows[c].discard(r)
         del rows[r]
+
+        # Eliminate pivot column `best_c` from all remaining rows (`1/piv_v == piv_v` for +/-1).
         for r2 in list(col_rows[best_c]):
             if r2 not in rows:
                 continue
@@ -84,36 +118,41 @@ def reduce_image_unit_pivots(nrows, ncols, rows):
                 heapq.heappush(heap, (len(r2_cols), r2))
     return pivot_rows, rows
 
-def compute_cohom_basis_zz(prev_path, curr_path, label):
-    """Compute H^4 = left_kernel(curr) / image(prev) over ZZ."""
-    t0 = time.time()
-    nr_p, nc_p, rows_p = load_dict(prev_path)
-    nr_c, nc_c, rows_c = load_dict(curr_path)
-    assert nc_p == nr_c
+def compute_cohom_basis_from_dicts(nr_p, nc_p, rows_p, nr_c, nc_c, rows_c, label="Cohomology"):
+    """Compute integral cohomology H^n = ker_left(curr) / im(prev) over ZZ from sparse dicts.
 
-    # 1. Reduce prev (image) using unit pivots:
-    piv_p, rem_p = reduce_image_unit_pivots(nr_p, nc_p, rows_p)
+    Uses two-stage unimodular reduction so SageMath only computes the kernel
+    and Smith Normal Form quotient on a small residual submodule.
+
+    Args:
+        nr_p: Number of rows in coboundary matrix `prev` (d^{n-1}).
+        nc_p: Number of columns in coboundary matrix `prev` (d^{n-1}).
+        rows_p: Sparse row dictionary `{row: {col: int_val}}` for `prev`.
+        nr_c: Number of rows in coboundary matrix `curr` (d^n).
+        nc_c: Number of columns in coboundary matrix `curr` (d^n).
+        rows_c: Sparse row dictionary `{row: {col: int_val}}` for `curr`, with `prev * curr == 0`.
+        label: Human-readable label for progress logging.
+
+    Returns:
+        Tuple `(free_cols, piv_p, free_cT, piv_cT, Q)` where `Q = V / W` is the
+        finitely generated abelian cohomology group as a Sage `ZZ`-quotient module.
+    """
+    t0 = time.time()
+    assert nc_p == nr_c
+    rows_p_copy = {r: dict(cols) for r, cols in rows_p.items()}
+
+    # Stage 1: Eliminate unimodular (+/-1) image rows of prev; since span(piv_p) <= im(prev) <= ker_left(curr),
+    # Z^nc_p / span(piv_p) is free with basis indexed by free_cols.
+    piv_p, rem_p = reduce_image_unit_pivots(nr_p, nc_p, rows_p_copy)
     print(f"[{label}] prev ({nr_p}x{nc_p}) -> {len(piv_p)} unit pivs, {len(rem_p)} rem rows in {time.time()-t0:.2f}s", flush=True)
 
-    # Reduce curr (left_kernel) by reducing curr^T? No, even simpler:
-    # Since prev is already in image(prev) <= left_kernel(curr),
-    # every row of piv_p and rem_p is in left_kernel(curr)!
-    #Wait: we can reduce curr by eliminating columns of prev? No, unit pivots of prev are in rows of prev,
-    # i.e. coordinates of Z^nc_p!
-    # We can quotient Z^nc_p by the span of piv_p FIRST!
-    # Because piv_p consists of unimodular (unit-pivot) rows, Z^nc_p / span(piv_p) is FREE Z^(nc_p - len(piv_p))
-    # with basis = the non-pivot columns of piv_p!
     piv_cols_set = {pc for pc, _, _ in piv_p}
     free_cols = [c for c in range(nc_p) if c not in piv_cols_set]
     fc_map = {c: idx for idx, c in enumerate(free_cols)}
     print(f"[{label}] Quotienting Z^{nc_p} by {len(piv_p)} unimodular image rows -> Z^{len(free_cols)}", flush=True)
 
-    # Since span(piv_p) <= image(prev) <= left_kernel(curr), every coset in
-    # Z^nc_p / span(piv_p) has a unique representative supported on free_cols.
-    # Thus left_kernel(curr) / span(piv_p) is isomorphic to left_kernel(curr[free_cols, :]).
+    # Stage 2: Reduce curr[free_cols, :]^T using unit pivots to parameterize ker_left(curr[free_cols, :]).
     dim_free = len(free_cols)
-    # Column operations on curr[free_cols, :] preserve left_kernel!
-    # So transpose curr[free_cols, :] (shape nc_c x dim_free) and reduce using unit pivots!
     rows_c_T = {}
     for r, cols in rows_c.items():
         if r in fc_map:
@@ -123,36 +162,57 @@ def compute_cohom_basis_zz(prev_path, curr_path, label):
     piv_cT, rem_cT = reduce_image_unit_pivots(nc_c, dim_free, rows_c_T)
     print(f"[{label}] curr_T ({nc_c}x{dim_free}) -> {len(piv_cT)} unit pivs, {len(rem_cT)} rem rows in {time.time()-t0:.2f}s", flush=True)
 
-    # Now left_kernel(curr[free_cols, :]) is the left_kernel of the (dim_free x (len(piv_cT)+len(rem_cT))) matrix!
-    # Even better: piv_cT + rem_cT has rows in Z^dim_free; wait: we want the RIGHT kernel of (piv_cT + rem_cT)
-    # (which is the left kernel of curr[free_cols, :]!)
-    # Since piv_cT are unimodular (unit-pivot) rows in Z^dim_free, we can eliminate piv_cT in O(nnz) too,
-    # OR just note len(rem_cT) is tiny (~10 rows), while piv_cT has ~11500 rows with 1 pivot each!
-    # Let's build the right_kernel of [piv_cT; rem_cT] directly:
-    # A vector x in Z^dim_free is in right_kernel(piv_cT) iff for each (pc, pv, pcols) in piv_cT,
-    # x[pc] = -pv * sum_{c != pc} pcols[c] * x[c]!
-    # So x is parameterized by free_cols_cT (the coordinates NOT in piv_cT)!
+    # Since unit-pivot columns of piv_cT are eliminated from rem_cT, rem_cT depends only on free_cT.
     piv_cT_set = {pc for pc, _, _ in piv_cT}
     free_cT = [c for c in range(dim_free) if c not in piv_cT_set]
     fcT_map = {c: idx for idx, c in enumerate(free_cT)}
-    # Substitute x[pc] = -pv * sum_{c != pc} pcols[c] * x[c] into rem_cT (in reverse order of piv_cT? Wait:
-    # in reduce_image_unit_pivots, piv_cT[k] has pc_k eliminated from all LATER piv_cT and from rem_cT!
-    # Wait: rem_cT ALREADY has NO piv_cT_set columns!! Because reduce_image_unit_pivots eliminated every best_c from ALL remaining rows!)
-    # WAIT A SECOND! If rem_cT already has NO piv_cT_set columns, then rem_cT * x = 0 ONLY depends on free_cT!!
-    # Let's verify: in reduce_image_unit_pivots, whenever we picked best_c, we eliminated best_c from ALL remaining rows!
-    # So rem_cT ONLY contains columns in free_cT!!
     rem_cT_mat = Matrix(ZZ, len(rem_cT), len(free_cT), {(idx, fcT_map[c]): v for idx, (r, cols) in enumerate(rem_cT.items()) for c, v in cols.items()}, sparse=False)
-    K_free = rem_cT_mat.right_kernel().basis_matrix()  # rows in Z^len(free_cT)
+    K_free = rem_cT_mat.right_kernel().basis_matrix()
     V = (ZZ ** len(free_cT)).submodule(K_free.rows())
     R_proj_small = Matrix(ZZ, len(rem_p), len(free_cT), {(idx, fcT_map[fc_map[c]]): v for idx, (r, cols) in enumerate(rem_p.items()) for c, v in cols.items() if fc_map[c] in fcT_map}, sparse=False)
     print(f"[{label}] V dim={V.rank()} in Z^{len(free_cT)}, R_proj_small={R_proj_small.nrows()}x{R_proj_small.ncols()} in {time.time()-t0:.2f}s", flush=True)
 
     W = R_proj_small.image()
     Q = V / W
-    print(f"[{label}] H^4 invariants = {Q.invariants()} in {time.time()-t0:.2f}s total", flush=True)
+    print(f"[{label}] Cohomology invariants = {Q.invariants()} in {time.time()-t0:.2f}s total", flush=True)
     return free_cols, piv_p, free_cT, piv_cT, Q
 
+
+def compute_cohom_basis_zz(prev_path, curr_path, label):
+    """Compute integral cohomology H^n = ker_left(curr) / im(prev) over ZZ from `.sage` files.
+
+    Loads sparse coboundary matrices from disk and delegates to
+    `compute_cohom_basis_from_dicts`.
+
+    Args:
+        prev_path: Path to sparse ZZ coboundary matrix `prev` (d^{n-1}).
+        curr_path: Path to sparse ZZ coboundary matrix `curr` (d^n), with `prev * curr == 0`.
+        label: Human-readable label for progress logging.
+
+    Returns:
+        Tuple `(free_cols, piv_p, free_cT, piv_cT, Q)` where `Q = V / W` is the
+        finitely generated abelian cohomology group as a Sage `ZZ`-quotient module.
+    """
+    nr_p, nc_p, rows_p = load_dict(prev_path)
+    nr_c, nc_c, rows_c = load_dict(curr_path)
+    return compute_cohom_basis_from_dicts(nr_p, nc_p, rows_p, nr_c, nc_c, rows_c, label=label)
+
 def lift_to_full(v_free_cT, free_cT, piv_cT, free_cols, n_full):
+    """Lift a cocycle representative from compressed `free_cT` coordinates to `Z^n_full`.
+
+    Reverses Stage 2 (`piv_cT`) by back-substitution, then embeds `free_cols`
+    into `Z^n_full` (setting eliminated Stage 1 `piv_p` coordinates to zero).
+
+    Args:
+        v_free_cT: Coordinate vector in `Z^len(free_cT)`.
+        free_cT: List of uneliminated column indices from Stage 2.
+        piv_cT: List of `(pivot_col, pivot_val, row_dict)` from Stage 2.
+        free_cols: List of uneliminated column indices from Stage 1.
+        n_full: Ambient dimension of the cochain group `C^n`.
+
+    Returns:
+        Integer Sage vector of length `n_full`.
+    """
     x = [0] * len(free_cols)
     for idx, c in enumerate(free_cT):
         x[c] = int(v_free_cT[idx])

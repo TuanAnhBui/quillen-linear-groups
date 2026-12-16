@@ -1,8 +1,8 @@
 LoadPackage("HAP");
-Read("./code/gap/various.gi");
-Read("./code/gap/inducemap.gi");
-Read("./code/gap/latex.gi");
-Read("./code/gap/cohomology.gi");
+Read("./legacy/gap/various.gi");
+Read("./legacy/gap/inducemap.gi");
+Read("./legacy/gap/latex.gi");
+Read("./legacy/gap/cohomology.gi");
 
 LoadGcomplexFromFile:=function(filepath)
     local C, G, StabilizerGroups, Stabilizer, lnth, dims, Dimension,
