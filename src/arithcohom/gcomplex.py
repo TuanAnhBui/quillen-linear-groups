@@ -16,8 +16,47 @@ def _open_text(path):
     return open(path, "r", encoding="utf-8")
 
 
+class _GapMat:
+    """Lightweight matrix wrapper for evaluating GAP preamble expressions (`*`, `^-1`)."""
+
+    def __init__(self, rows):
+        self._mat = Matrix(ZZ, rows)
+
+    def __mul__(self, other):
+        return _GapMat(self._mat * other._mat)
+
+    def __pow__(self, exp):
+        return _GapMat(self._mat ** int(exp))
+
+    def list(self):
+        return [int(x) for x in self._mat.list()]
+
+    def __len__(self):
+        return self._mat.nrows()
+
+
+def _conjugate_group(gens, g):
+    """Evaluate GAP `ConjugateGroup(gens, g)` as `[g^-1 * x * g for x in gens]`."""
+    ginv = g ** -1
+    return [ginv * x * g for x in gens]
+
+
+def _gap_to_py_expr(expr):
+    """Translate GAP record/group/operator syntax into valid Python."""
+    py_expr = re.sub(r"\bGroup\s*\(", "(", expr)
+    py_expr = re.sub(r"\brec\s*\(", "dict(", py_expr)
+    py_expr = re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\s*:=", r"\1=", py_expr)
+    py_expr = re.sub(r"\btrue\b", "True", py_expr)
+    py_expr = re.sub(r"\bfalse\b", "False", py_expr)
+    py_expr = py_expr.replace("^", "**")
+    return py_expr
+
+
 def _parse_hap_gcomplex_text(text):
     """Parse a GAP/HAP `HAP_GCOMPLEX_LIST` file into Python dicts and lists.
+
+    Supports `#` comments, `var := ...;` matrix preambles, `ConjugateGroup`,
+    and matrix `^-1` / `*` expressions.
 
     Args:
         text: Raw contents of a HAP `Gcomplex` file.
@@ -27,25 +66,36 @@ def _parse_hap_gcomplex_text(text):
         `HAP_GCOMPLEX_SETUP[1]` and `raw_levels` is a list over dimensions `0..D`
         of cell records.
     """
+    if "#" in text:
+        text = re.sub(r"#.*", "", text)
+
     setup_m = re.search(r"HAP_GCOMPLEX_SETUP\s*:=\s*\[\s*(true|false)\s*\]", text)
     invert_elts = (setup_m.group(1) == "true") if setup_m else False
 
     list_idx = text.find("HAP_GCOMPLEX_LIST")
     if list_idx == -1:
         raise ValueError("Missing HAP_GCOMPLEX_LIST in Gcomplex file")
+
+    env = {"dict": dict, "E": lambda n: 0, "ConjugateGroup": _conjugate_group}
+    preamble = text[:list_idx]
+    for stmt in preamble.split(";"):
+        stmt = stmt.strip()
+        if not stmt or stmt.startswith("HAP_GCOMPLEX_SETUP"):
+            continue
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:=\s*(.+)$", stmt, re.DOTALL)
+        if m:
+            var_name, rhs = m.group(1), m.group(2).strip()
+            val = eval(_gap_to_py_expr(rhs), {"__builtins__": {}}, env)
+            if isinstance(val, list) and val and isinstance(val[0], list):
+                val = _GapMat(val)
+            env[var_name] = val
+
     eq_idx = text.find(":=", list_idx)
     body = text[eq_idx + 2:].strip()
     if body.endswith(";"):
         body = body[:-1]
 
-    # Translate GAP record/group syntax into valid Python expressions.
-    py_expr = body
-    py_expr = re.sub(r"\bGroup\s*\(", "(", py_expr)
-    py_expr = re.sub(r"\brec\s*\(", "dict(", py_expr)
-    py_expr = re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\s*:=", r"\1=", py_expr)
-    py_expr = re.sub(r"\btrue\b", "True", py_expr)
-    py_expr = re.sub(r"\bfalse\b", "False", py_expr)
-    raw_levels = eval(py_expr, {"__builtins__": {}}, {"dict": dict, "E": lambda n: 0})
+    raw_levels = eval(_gap_to_py_expr(body), {"__builtins__": {}}, env)
     return invert_elts, raw_levels
 
 
