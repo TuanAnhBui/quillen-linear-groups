@@ -254,7 +254,23 @@ class GComplex:
         cell = self.levels[d][idx]
         return list(zip(cell["ifaces"], cell["signs"], cell["elts"]))
 
-    def cochain_boundary_dict(self, d):
+    def orientable_indices(self, d):
+        """Return 0-based indices of orientable d-cells (`stab_set == rot_set`).
+
+        Args:
+            d: Cell dimension.
+
+        Returns:
+            List of 0-based cell indices in dimension `d`.
+        """
+        if d < 0 or d >= len(self.levels):
+            return []
+        return [
+            idx for idx, c in enumerate(self.levels[d])
+            if len(c["stab_set"]) == len(c["rot_set"])
+        ]
+
+    def cochain_boundary_dict(self, d, orientable_only=False):
         """Assemble the integral cellular boundary matrix d_{d+1}: C_{d+1} -> C_d.
 
         Rows correspond to d-cells and columns to (d+1)-cells, matching
@@ -262,23 +278,42 @@ class GComplex:
 
         Args:
             d: Target cochain degree (`0 <= d < max_dim`).
+            orientable_only: If True, restrict to orientable cells (`stab_set == rot_set`)
+                as required for `Hom_{ZG}(C_*, Z)` on non-rigid G-complexes.
 
         Returns:
             Tuple `(nrows, ncols, rows_dict)` where `rows_dict` maps
             `row_idx -> {col_idx: int_coeff}` for nonzero entries.
         """
-        nrows = self.dimension(d)
-        ncols = self.dimension(d + 1)
+        if not orientable_only:
+            nrows = self.dimension(d)
+            ncols = self.dimension(d + 1)
+            rows = {}
+            for col in range(ncols):
+                cell = self.levels[d + 1][col]
+                acc = {}
+                for iface, sgn in zip(cell["ifaces"], cell["signs"]):
+                    acc[iface] = acc.get(iface, 0) + sgn
+                for row, val in acc.items():
+                    if val:
+                        rows.setdefault(row, {})[col] = val
+            return nrows, ncols, rows
+
+        orient_d = self.orientable_indices(d)
+        orient_d1 = self.orientable_indices(d + 1)
+        row_map = {orig: i for i, orig in enumerate(orient_d)}
         rows = {}
-        for col in range(ncols):
-            cell = self.levels[d + 1][col]
+        for col_idx, orig_col in enumerate(orient_d1):
+            cell = self.levels[d + 1][orig_col]
             acc = {}
             for iface, sgn in zip(cell["ifaces"], cell["signs"]):
-                acc[iface] = acc.get(iface, 0) + sgn
-            for row, val in acc.items():
+                r = row_map.get(iface)
+                if r is not None:
+                    acc[r] = acc.get(r, 0) + sgn
+            for r, val in acc.items():
                 if val:
-                    rows.setdefault(row, {})[col] = val
-        return nrows, ncols, rows
+                    rows.setdefault(r, {})[col_idx] = val
+        return len(orient_d), len(orient_d1), rows
 
     def cochain_sage_matrix(self, d, ring=ZZ):
         """Return the sparse Sage matrix for the cellular boundary d_{d+1}.
@@ -364,6 +399,8 @@ class GComplex:
                     orb_cosets = []
                     h_stab = []
                     h_stab_set = set()
+                    h_rot_set = set()
+                    rot_set = cell["rot_set"]
                     for s in stab:
                         r0s = mul_key(r0, s, n)
                         h_elt, j = g2h(r0s)
@@ -371,15 +408,19 @@ class GComplex:
                             seen[j] = True
                             orb_cosets.append(j)
                             # r0 * s = h_elt * reps[j] => reps[j] = h_elt^-1 * r0 * s
-                            cell_rpos[j] = (orb_idx, inv_key(h_elt, n, self._inv_cache))
-                        if j == i0 and h_elt not in h_stab_set:
-                            h_stab_set.add(h_elt)
-                            h_stab.append(h_elt)
+                            orb_sgn = 1 if s in rot_set else -1
+                            cell_rpos[j] = (orb_idx, inv_key(h_elt, n, self._inv_cache), orb_sgn)
+                        if j == i0:
+                            if h_elt not in h_stab_set:
+                                h_stab_set.add(h_elt)
+                                h_stab.append(h_elt)
+                            if s in rot_set:
+                                h_rot_set.add(h_elt)
                     cell_orbs.append(i0)
                     h_cells_d.append({
                         "stab": h_stab,
                         "stab_set": h_stab_set,
-                        "rot_set": h_stab_set,  # assumes rigid G-complex
+                        "rot_set": h_rot_set,
                         "ifaces": [],
                         "signs": [],
                         "elts": [],
@@ -407,9 +448,9 @@ class GComplex:
                 ifaces_h, signs_h, elts_h = [], [], []
                 for iface, sgn, g_elt in zip(parent["ifaces"], parent["signs"], parent["elts"]):
                     h_part, p = g2h(mul_key(rf, g_elt, n))
-                    orb_idx, orb_elm = rpos_prev[iface][p]
+                    orb_idx, orb_elm, orb_sgn = rpos_prev[iface][p]
                     ifaces_h.append(pref_prev[iface] + orb_idx)
-                    signs_h.append(sgn)
+                    signs_h.append(sgn * orb_sgn)
                     elts_h.append(mul_key(h_part, orb_elm, n))
                 h_cell["ifaces"] = ifaces_h
                 h_cell["signs"] = signs_h
@@ -422,7 +463,7 @@ class GComplex:
 
         return GComplex(n, h_levels), induced_map
 
-    def induced_map_dict(self, induced_map, d, target_complex):
+    def induced_map_dict(self, induced_map, d, target_complex, orientable_only=False):
         """Assemble the sparse chain-map matrix `f_d: D_d -> C_d` for `H \\ X -> G \\ X`.
 
         Matches `cohomology.gi` (`target_dim x source_dim`) so that a target cocycle
@@ -432,17 +473,29 @@ class GComplex:
             induced_map: Mapping returned by `induce_subgroup`.
             d: Cohomological degree.
             target_complex: Target `GComplex` (G \\ X).
+            orientable_only: If True, restrict both complexes to orientable cells.
 
         Returns:
             Tuple `(nrows, ncols, rows_dict)` with `nrows = target_complex.dimension(d)`
             and `ncols = self.dimension(d)`.
         """
-        nrows = target_complex.dimension(d)
-        ncols = self.dimension(d)
+        if not orientable_only:
+            nrows = target_complex.dimension(d)
+            ncols = self.dimension(d)
+            rows = {}
+            for col, target_row in enumerate(induced_map[d]):
+                rows.setdefault(target_row, {})[col] = 1
+            return nrows, ncols, rows
+
+        orient_t = target_complex.orientable_indices(d)
+        orient_s = self.orientable_indices(d)
+        t_map = {orig: i for i, orig in enumerate(orient_t)}
         rows = {}
-        for col, target_row in enumerate(induced_map[d]):
-            rows.setdefault(target_row, {})[col] = 1
-        return nrows, ncols, rows
+        for col_idx, orig_s in enumerate(orient_s):
+            tr = t_map.get(induced_map[d][orig_s])
+            if tr is not None:
+                rows.setdefault(tr, {})[col_idx] = 1
+        return len(orient_t), len(orient_s), rows
 
     def torsion_subcomplex(self, p):
         """Extract the p-torsion subcomplex X_s(p) of cells with p | |Stab(e)|.

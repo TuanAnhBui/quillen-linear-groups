@@ -1,0 +1,296 @@
+
+==================== SL_3(Z[sqrt(-2), 1/2]) (l = 2) ====================
+[Gamma_0_H0] prev (0x2) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H0] Quotienting Z^2 by 0 unimodular image rows -> Z^2
+[Gamma_0_H0] curr_T (6x2) -> 1 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.01s
+[Gamma_0_H0] Cohomology invariants = (0,) in 0.01s total
+[Gamma_0_H1] prev (2x6) -> 1 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H1] Quotienting Z^6 by 1 unimodular image rows -> Z^5
+[Gamma_0_H1] curr_T (26x5) -> 5 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_0_H1] Cohomology invariants = () in 0.00s total
+[Gamma_0_H2] prev (6x26) -> 5 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H2] Quotienting Z^26 by 5 unimodular image rows -> Z^21
+[Gamma_0_H2] curr_T (36x21) -> 19 unit pivs, 16 rem rows in 0.00s
+[Gamma_0_H2] V dim=0 in Z^2, R_proj_small=0x2 in 0.00s
+[Gamma_0_H2] Cohomology invariants = () in 0.00s total
+[Gamma_0_H3] prev (26x36) -> 18 unit pivs, 7 rem rows in 0.00s
+[Gamma_0_H3] Quotienting Z^36 by 18 unimodular image rows -> Z^18
+[Gamma_0_H3] curr_T (16x18) -> 13 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H3] V dim=5 in Z^5, R_proj_small=7x5 in 0.00s
+[Gamma_0_H3] Cohomology invariants = (2, 24, 0, 0) in 0.00s total
+[Gamma_0_H4] prev (36x16) -> 13 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H4] Quotienting Z^16 by 13 unimodular image rows -> Z^3
+[Gamma_0_H4] curr_T (2x3) -> 2 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H4] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_0_H4] Cohomology invariants = (0,) in 0.00s total
+[Gamma_0_H5] prev (16x2) -> 2 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H5] Quotienting Z^2 by 2 unimodular image rows -> Z^0
+[Gamma_0_H5] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H5] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_0_H5] Cohomology invariants = () in 0.00s total
+[Gamma_0_H6] prev (2x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H6] Quotienting Z^0 by 0 unimodular image rows -> Z^0
+[Gamma_0_H6] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H6] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_0_H6] Cohomology invariants = () in 0.00s total
+  Gamma_0: dims=[2, 7, 28, 37, 26, 16, 5] (non_rot=33), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (2, 24, 0, 0), 4: (0,), 5: (), 6: ()}, H*(F_2)=[1, 0, 2, 3, 2, 4, 3]
+[Gamma_1_H0] prev (0x6) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H0] Quotienting Z^6 by 0 unimodular image rows -> Z^6
+[Gamma_1_H0] curr_T (44x6) -> 5 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_1_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_1_H1] prev (6x44) -> 5 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H1] Quotienting Z^44 by 5 unimodular image rows -> Z^39
+[Gamma_1_H1] curr_T (154x39) -> 39 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_1_H1] Cohomology invariants = () in 0.00s total
+[Gamma_1_H2] prev (44x154) -> 39 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H2] Quotienting Z^154 by 39 unimodular image rows -> Z^115
+[Gamma_1_H2] curr_T (216x115) -> 110 unit pivs, 56 rem rows in 0.00s
+[Gamma_1_H2] V dim=0 in Z^5, R_proj_small=0x5 in 0.00s
+[Gamma_1_H2] Cohomology invariants = () in 0.00s total
+[Gamma_1_H3] prev (154x216) -> 109 unit pivs, 31 rem rows in 0.00s
+[Gamma_1_H3] Quotienting Z^216 by 109 unimodular image rows -> Z^107
+[Gamma_1_H3] curr_T (123x107) -> 94 unit pivs, 13 rem rows in 0.00s
+[Gamma_1_H3] V dim=10 in Z^13, R_proj_small=31x13 in 0.01s
+[Gamma_1_H3] Cohomology invariants = (2, 2, 2, 8, 24, 0, 0, 0, 0) in 0.01s total
+[Gamma_1_H4] prev (216x123) -> 94 unit pivs, 44 rem rows in 0.00s
+[Gamma_1_H4] Quotienting Z^123 by 94 unimodular image rows -> Z^29
+[Gamma_1_H4] curr_T (24x29) -> 23 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H4] V dim=6 in Z^6, R_proj_small=44x6 in 0.00s
+[Gamma_1_H4] Cohomology invariants = (2, 2, 2, 0, 0, 0) in 0.00s total
+[Gamma_1_H5] prev (123x24) -> 23 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H5] Quotienting Z^24 by 23 unimodular image rows -> Z^1
+[Gamma_1_H5] curr_T (1x1) -> 0 unit pivs, 1 rem rows in 0.00s
+[Gamma_1_H5] V dim=0 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_1_H5] Cohomology invariants = () in 0.00s total
+[Gamma_1_H6] prev (24x1) -> 0 unit pivs, 8 rem rows in 0.00s
+[Gamma_1_H6] Quotienting Z^1 by 0 unimodular image rows -> Z^1
+[Gamma_1_H6] curr_T (0x1) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1_H6] V dim=1 in Z^1, R_proj_small=8x1 in 0.00s
+[Gamma_1_H6] Cohomology invariants = (2,) in 0.00s total
+  Gamma_1: dims=[6, 47, 160, 219, 154, 67, 15] (non_rot=100), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (2, 2, 2, 8, 24, 0, 0, 0, 0), 4: (2, 2, 2, 0, 0, 0), 5: (), 6: (2,)}, H*(F_2)=[1, 0, 5, 9, 11, 15, 9]
+[Gamma_2_H0] prev (0x13) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2_H0] Quotienting Z^13 by 0 unimodular image rows -> Z^13
+[Gamma_2_H0] curr_T (134x13) -> 12 unit pivs, 0 rem rows in 0.00s
+[Gamma_2_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_2_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_2_H1] prev (13x134) -> 12 unit pivs, 0 rem rows in 0.00s
+[Gamma_2_H1] Quotienting Z^134 by 12 unimodular image rows -> Z^122
+[Gamma_2_H1] curr_T (448x122) -> 122 unit pivs, 0 rem rows in 0.00s
+[Gamma_2_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_2_H1] Cohomology invariants = () in 0.00s total
+[Gamma_2_H2] prev (134x448) -> 122 unit pivs, 0 rem rows in 0.00s
+[Gamma_2_H2] Quotienting Z^448 by 122 unimodular image rows -> Z^326
+[Gamma_2_H2] curr_T (625x326) -> 318 unit pivs, 184 rem rows in 0.01s
+[Gamma_2_H2] V dim=0 in Z^8, R_proj_small=0x8 in 0.01s
+[Gamma_2_H2] Cohomology invariants = () in 0.01s total
+[Gamma_2_H3] prev (448x625) -> 319 unit pivs, 29 rem rows in 0.04s
+[Gamma_2_H3] Quotienting Z^625 by 319 unimodular image rows -> Z^306
+[Gamma_2_H3] curr_T (380x306) -> 286 unit pivs, 42 rem rows in 0.04s
+[Gamma_2_H3] V dim=14 in Z^20, R_proj_small=29x20 in 0.05s
+[Gamma_2_H3] Cohomology invariants = (2, 2, 2, 2, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0) in 0.05s total
+[Gamma_2_H4] prev (625x380) -> 287 unit pivs, 140 rem rows in 0.01s
+[Gamma_2_H4] Quotienting Z^380 by 287 unimodular image rows -> Z^93
+[Gamma_2_H4] curr_T (89x93) -> 81 unit pivs, 4 rem rows in 0.01s
+[Gamma_2_H4] V dim=10 in Z^12, R_proj_small=140x12 in 0.01s
+[Gamma_2_H4] Cohomology invariants = (2, 2, 2, 2, 24, 0, 0, 0, 0, 0) in 0.02s total
+[Gamma_2_H5] prev (380x89) -> 81 unit pivs, 44 rem rows in 0.00s
+[Gamma_2_H5] Quotienting Z^89 by 81 unimodular image rows -> Z^8
+[Gamma_2_H5] curr_T (7x8) -> 3 unit pivs, 3 rem rows in 0.00s
+[Gamma_2_H5] V dim=2 in Z^5, R_proj_small=44x5 in 0.00s
+[Gamma_2_H5] Cohomology invariants = (2, 2) in 0.00s total
+[Gamma_2_H6] prev (89x7) -> 3 unit pivs, 26 rem rows in 0.00s
+[Gamma_2_H6] Quotienting Z^7 by 3 unimodular image rows -> Z^4
+[Gamma_2_H6] curr_T (0x4) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2_H6] V dim=4 in Z^4, R_proj_small=26x4 in 0.00s
+[Gamma_2_H6] Cohomology invariants = (2, 4, 4, 0) in 0.00s total
+  Gamma_2: dims=[13, 139, 458, 630, 436, 165, 30] (non_rot=175), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (2, 2, 2, 2, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0), 4: (2, 2, 2, 2, 24, 0, 0, 0, 0, 0), 5: (2, 2), 6: (2, 4, 4, 0)}, H*(F_2)=[1, 0, 8, 16, 24, 30, 16]
+  Completed Q(sqrt(-2)) in 1.72s
+
+==================== SL_3(Z[zeta_3, 1/3]) (l = 3) & SL_3(Z[zeta_3, 1/2]) (l = 2) ====================
+  -- l = 3 (Z[zeta_3, 1/3]) --
+[Gamma_0_H0] prev (0x2) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H0] Quotienting Z^2 by 0 unimodular image rows -> Z^2
+[Gamma_0_H0] curr_T (1x2) -> 1 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_0_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_0_H1] prev (2x1) -> 1 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H1] Quotienting Z^1 by 1 unimodular image rows -> Z^0
+[Gamma_0_H1] curr_T (3x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_0_H1] Cohomology invariants = () in 0.00s total
+[Gamma_0_H2] prev (1x3) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H2] Quotienting Z^3 by 0 unimodular image rows -> Z^3
+[Gamma_0_H2] curr_T (4x3) -> 1 unit pivs, 3 rem rows in 0.00s
+[Gamma_0_H2] V dim=0 in Z^2, R_proj_small=0x2 in 0.00s
+[Gamma_0_H2] Cohomology invariants = () in 0.00s total
+[Gamma_0_H3] prev (3x4) -> 1 unit pivs, 2 rem rows in 0.00s
+[Gamma_0_H3] Quotienting Z^4 by 1 unimodular image rows -> Z^3
+[Gamma_0_H3] curr_T (1x3) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H3] V dim=3 in Z^3, R_proj_small=2x3 in 0.00s
+[Gamma_0_H3] Cohomology invariants = (8, 8, 0) in 0.00s total
+[Gamma_0_H4] prev (4x1) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H4] Quotienting Z^1 by 0 unimodular image rows -> Z^1
+[Gamma_0_H4] curr_T (0x1) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H4] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_0_H4] Cohomology invariants = (0,) in 0.00s total
+[Gamma_0_H5] prev (1x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H5] Quotienting Z^0 by 0 unimodular image rows -> Z^0
+[Gamma_0_H5] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H5] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_0_H5] Cohomology invariants = () in 0.00s total
+[Gamma_0_H6] prev (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H6] Quotienting Z^0 by 0 unimodular image rows -> Z^0
+[Gamma_0_H6] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_0_H6] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_0_H6] Cohomology invariants = () in 0.00s total
+    Gamma_0: dims=[2, 2, 5, 6, 5, 4, 1] (non_rot=14), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (8, 8, 0), 4: (0,), 5: (), 6: ()}, H*(F_3)=[1, 0, 0, 1, 1, 0, 0]
+[Gamma_1(3)_H0] prev (0x4) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H0] Quotienting Z^4 by 0 unimodular image rows -> Z^4
+[Gamma_1(3)_H0] curr_T (7x4) -> 3 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_1(3)_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_1(3)_H1] prev (4x7) -> 3 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H1] Quotienting Z^7 by 3 unimodular image rows -> Z^4
+[Gamma_1(3)_H1] curr_T (20x4) -> 4 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_1(3)_H1] Cohomology invariants = () in 0.00s total
+[Gamma_1(3)_H2] prev (7x20) -> 4 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H2] Quotienting Z^20 by 4 unimodular image rows -> Z^16
+[Gamma_1(3)_H2] curr_T (27x16) -> 14 unit pivs, 9 rem rows in 0.00s
+[Gamma_1(3)_H2] V dim=0 in Z^2, R_proj_small=0x2 in 0.00s
+[Gamma_1(3)_H2] Cohomology invariants = () in 0.00s total
+[Gamma_1(3)_H3] prev (20x27) -> 14 unit pivs, 2 rem rows in 0.00s
+[Gamma_1(3)_H3] Quotienting Z^27 by 14 unimodular image rows -> Z^13
+[Gamma_1(3)_H3] curr_T (13x13) -> 10 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H3] V dim=3 in Z^3, R_proj_small=2x3 in 0.00s
+[Gamma_1(3)_H3] Cohomology invariants = (8, 8, 0) in 0.00s total
+[Gamma_1(3)_H4] prev (27x13) -> 10 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H4] Quotienting Z^13 by 10 unimodular image rows -> Z^3
+[Gamma_1(3)_H4] curr_T (0x3) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H4] V dim=3 in Z^3, R_proj_small=0x3 in 0.00s
+[Gamma_1(3)_H4] Cohomology invariants = (0, 0, 0) in 0.00s total
+[Gamma_1(3)_H5] prev (13x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H5] Quotienting Z^0 by 0 unimodular image rows -> Z^0
+[Gamma_1(3)_H5] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H5] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_1(3)_H5] Cohomology invariants = () in 0.00s total
+[Gamma_1(3)_H6] prev (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H6] Quotienting Z^0 by 0 unimodular image rows -> Z^0
+[Gamma_1(3)_H6] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(3)_H6] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_1(3)_H6] Cohomology invariants = () in 0.00s total
+    Gamma_1(3): dims=[4, 12, 30, 37, 27, 14, 3] (non_rot=56), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (8, 8, 0), 4: (0, 0, 0), 5: (), 6: ()}, H*(F_3)=[1, 0, 0, 1, 3, 0, 0]
+[Gamma_2(3)_H0] prev (0x6) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H0] Quotienting Z^6 by 0 unimodular image rows -> Z^6
+[Gamma_2(3)_H0] curr_T (28x6) -> 5 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_2(3)_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_2(3)_H1] prev (6x28) -> 5 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H1] Quotienting Z^28 by 5 unimodular image rows -> Z^23
+[Gamma_2(3)_H1] curr_T (79x23) -> 23 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_2(3)_H1] Cohomology invariants = () in 0.00s total
+[Gamma_2(3)_H2] prev (28x79) -> 23 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H2] Quotienting Z^79 by 23 unimodular image rows -> Z^56
+[Gamma_2(3)_H2] curr_T (98x56) -> 53 unit pivs, 30 rem rows in 0.00s
+[Gamma_2(3)_H2] V dim=0 in Z^3, R_proj_small=0x3 in 0.00s
+[Gamma_2(3)_H2] Cohomology invariants = () in 0.00s total
+[Gamma_2(3)_H3] prev (79x98) -> 53 unit pivs, 6 rem rows in 0.00s
+[Gamma_2(3)_H3] Quotienting Z^98 by 53 unimodular image rows -> Z^45
+[Gamma_2(3)_H3] curr_T (50x45) -> 40 unit pivs, 3 rem rows in 0.00s
+[Gamma_2(3)_H3] V dim=4 in Z^5, R_proj_small=6x5 in 0.00s
+[Gamma_2(3)_H3] Cohomology invariants = (4, 4, 4, 0) in 0.00s total
+[Gamma_2(3)_H4] prev (98x50) -> 40 unit pivs, 28 rem rows in 0.00s
+[Gamma_2(3)_H4] Quotienting Z^50 by 40 unimodular image rows -> Z^10
+[Gamma_2(3)_H4] curr_T (4x10) -> 4 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H4] V dim=6 in Z^6, R_proj_small=28x6 in 0.00s
+[Gamma_2(3)_H4] Cohomology invariants = (3, 0, 0, 0, 0, 0) in 0.00s total
+[Gamma_2(3)_H5] prev (50x4) -> 4 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H5] Quotienting Z^4 by 4 unimodular image rows -> Z^0
+[Gamma_2(3)_H5] curr_T (1x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H5] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_2(3)_H5] Cohomology invariants = () in 0.00s total
+[Gamma_2(3)_H6] prev (4x1) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H6] Quotienting Z^1 by 0 unimodular image rows -> Z^1
+[Gamma_2(3)_H6] curr_T (0x1) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(3)_H6] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_2(3)_H6] Cohomology invariants = (0,) in 0.00s total
+    Gamma_2(3): dims=[6, 40, 103, 122, 80, 34, 7] (non_rot=126), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (4, 4, 4, 0), 4: (3, 0, 0, 0, 0, 0), 5: (), 6: (0,)}, H*(F_3)=[1, 0, 0, 2, 6, 0, 1]
+  -- l = 2 (Z[zeta_3, 1/2]) --
+[Gamma_1(2)_H0] prev (0x4) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H0] Quotienting Z^4 by 0 unimodular image rows -> Z^4
+[Gamma_1(2)_H0] curr_T (12x4) -> 3 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_1(2)_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_1(2)_H1] prev (4x12) -> 3 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H1] Quotienting Z^12 by 3 unimodular image rows -> Z^9
+[Gamma_1(2)_H1] curr_T (37x9) -> 9 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_1(2)_H1] Cohomology invariants = () in 0.00s total
+[Gamma_1(2)_H2] prev (12x37) -> 9 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H2] Quotienting Z^37 by 9 unimodular image rows -> Z^28
+[Gamma_1(2)_H2] curr_T (43x28) -> 23 unit pivs, 12 rem rows in 0.00s
+[Gamma_1(2)_H2] V dim=0 in Z^5, R_proj_small=0x5 in 0.00s
+[Gamma_1(2)_H2] Cohomology invariants = () in 0.00s total
+[Gamma_1(2)_H3] prev (37x43) -> 23 unit pivs, 12 rem rows in 0.00s
+[Gamma_1(2)_H3] Quotienting Z^43 by 23 unimodular image rows -> Z^20
+[Gamma_1(2)_H3] curr_T (22x20) -> 14 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H3] V dim=6 in Z^6, R_proj_small=12x6 in 0.00s
+[Gamma_1(2)_H3] Cohomology invariants = (4, 4, 4, 8, 8, 0) in 0.00s total
+[Gamma_1(2)_H4] prev (43x22) -> 14 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H4] Quotienting Z^22 by 14 unimodular image rows -> Z^8
+[Gamma_1(2)_H4] curr_T (5x8) -> 2 unit pivs, 3 rem rows in 0.00s
+[Gamma_1(2)_H4] V dim=3 in Z^6, R_proj_small=0x6 in 0.00s
+[Gamma_1(2)_H4] Cohomology invariants = (0, 0, 0) in 0.00s total
+[Gamma_1(2)_H5] prev (22x5) -> 2 unit pivs, 10 rem rows in 0.00s
+[Gamma_1(2)_H5] Quotienting Z^5 by 2 unimodular image rows -> Z^3
+[Gamma_1(2)_H5] curr_T (0x3) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H5] V dim=3 in Z^3, R_proj_small=10x3 in 0.00s
+[Gamma_1(2)_H5] Cohomology invariants = (3, 3, 3) in 0.00s total
+[Gamma_1(2)_H6] prev (5x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H6] Quotienting Z^0 by 0 unimodular image rows -> Z^0
+[Gamma_1(2)_H6] curr_T (0x0) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_1(2)_H6] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_1(2)_H6] Cohomology invariants = () in 0.00s total
+    Gamma_1(2): dims=[4, 17, 47, 53, 36, 19, 5] (non_rot=58), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (4, 4, 4, 8, 8, 0), 4: (0, 0, 0), 5: (3, 3, 3), 6: ()}, H*(F_2)=[1, 0, 5, 6, 3, 5, 5]
+[Gamma_2(2)_H0] prev (0x8) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(2)_H0] Quotienting Z^8 by 0 unimodular image rows -> Z^8
+[Gamma_2(2)_H0] curr_T (63x8) -> 7 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(2)_H0] V dim=1 in Z^1, R_proj_small=0x1 in 0.00s
+[Gamma_2(2)_H0] Cohomology invariants = (0,) in 0.00s total
+[Gamma_2(2)_H1] prev (8x63) -> 7 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(2)_H1] Quotienting Z^63 by 7 unimodular image rows -> Z^56
+[Gamma_2(2)_H1] curr_T (180x56) -> 56 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(2)_H1] V dim=0 in Z^0, R_proj_small=0x0 in 0.00s
+[Gamma_2(2)_H1] Cohomology invariants = () in 0.00s total
+[Gamma_2(2)_H2] prev (63x180) -> 56 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(2)_H2] Quotienting Z^180 by 56 unimodular image rows -> Z^124
+[Gamma_2(2)_H2] curr_T (198x124) -> 115 unit pivs, 25 rem rows in 0.00s
+[Gamma_2(2)_H2] V dim=0 in Z^9, R_proj_small=0x9 in 0.00s
+[Gamma_2(2)_H2] Cohomology invariants = () in 0.00s total
+[Gamma_2(2)_H3] prev (180x198) -> 115 unit pivs, 46 rem rows in 0.00s
+[Gamma_2(2)_H3] Quotienting Z^198 by 115 unimodular image rows -> Z^83
+[Gamma_2(2)_H3] curr_T (105x83) -> 72 unit pivs, 11 rem rows in 0.00s
+[Gamma_2(2)_H3] V dim=10 in Z^11, R_proj_small=46x11 in 0.00s
+[Gamma_2(2)_H3] Cohomology invariants = (2, 4, 4, 4, 4, 4, 4, 8, 24, 0) in 0.00s total
+[Gamma_2(2)_H4] prev (198x105) -> 72 unit pivs, 6 rem rows in 0.00s
+[Gamma_2(2)_H4] Quotienting Z^105 by 72 unimodular image rows -> Z^33
+[Gamma_2(2)_H4] curr_T (30x33) -> 15 unit pivs, 15 rem rows in 0.00s
+[Gamma_2(2)_H4] V dim=6 in Z^18, R_proj_small=6x18 in 0.00s
+[Gamma_2(2)_H4] Cohomology invariants = (2, 0, 0, 0, 0, 0) in 0.00s total
+[Gamma_2(2)_H5] prev (105x30) -> 15 unit pivs, 74 rem rows in 0.00s
+[Gamma_2(2)_H5] Quotienting Z^30 by 15 unimodular image rows -> Z^15
+[Gamma_2(2)_H5] curr_T (4x15) -> 0 unit pivs, 3 rem rows in 0.00s
+[Gamma_2(2)_H5] V dim=12 in Z^15, R_proj_small=74x15 in 0.00s
+[Gamma_2(2)_H5] Cohomology invariants = (3, 3, 3, 6, 6, 6) in 0.00s total
+[Gamma_2(2)_H6] prev (30x4) -> 0 unit pivs, 19 rem rows in 0.00s
+[Gamma_2(2)_H6] Quotienting Z^4 by 0 unimodular image rows -> Z^4
+[Gamma_2(2)_H6] curr_T (0x4) -> 0 unit pivs, 0 rem rows in 0.00s
+[Gamma_2(2)_H6] V dim=4 in Z^4, R_proj_small=19x4 in 0.00s
+[Gamma_2(2)_H6] Cohomology invariants = (2, 2, 2, 0) in 0.00s total
+    Gamma_2(2): dims=[8, 72, 198, 216, 129, 54, 13] (non_rot=102), orient_H*(Z)={0: (0,), 1: (), 2: (), 3: (2, 4, 4, 4, 4, 4, 4, 8, 24, 0), 4: (2, 0, 0, 0, 0, 0), 5: (3, 3, 3, 6, 6, 6), 6: (2, 2, 2, 0)}, H*(F_2)=[1, 0, 9, 11, 9, 15, 13]
+  Completed Q(zeta_3) in 88.76s

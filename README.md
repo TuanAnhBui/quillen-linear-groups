@@ -20,6 +20,7 @@ Or run scripts directly with `PYTHONPATH=src`.
 ├── src/arithcohom/            # Core SageMath/Python package
 │   ├── __init__.py
 │   ├── gcomplex.py            # Pure-Sage equivariant G-complexes, subgroup induction & cohomology assembly
+│   ├── subdivision.py         # Equivariant rigid-facets subdivision (optimized RigidFacetsSubdivision port)
 │   ├── unit_pivot.py          # Sparse unit-pivot (+/-1) integral cohomology & induced-map solver
 │   ├── mod_p.py               # Mod-p M4RI differential solver
 │   ├── morse.py               # Equivariant discrete Morse coreduction
@@ -45,6 +46,8 @@ Run the package unit tests and the `gl3_zi2` verification script from the reposi
 sage -python tests/test_unit_pivot.py
 sage -python tests/test_gcomplex.py
 sage -python tests/test_core.py
+sage -python tests/test_subdivision.py
+sage -python tests/test_published_benchmarks.py
 python3 examples/gl3_zi2/verify_gl3_analysis.py
 ```
 
@@ -73,3 +76,15 @@ See [examples/sl3_zi2_paper/README.md](examples/sl3_zi2_paper/README.md) for exp
   python3 examples/gl3_zi2/verify_gl3_analysis.py
   ```
   Expected intersection: `[1, 2, 2, 4, 7, 10, 14, 18, 25]`.
+
+---
+
+## Documentation
+
+Full HTML documentation (API reference for all modules, algorithm details, and benchmarks against Bui–Rahm–Wendt *JPAA* 2019) is built with Sphinx:
+
+```bash
+make -C docs html
+```
+
+Then open [docs/build/html/index.html](docs/build/html/index.html).

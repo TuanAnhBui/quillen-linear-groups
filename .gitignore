@@ -1,6 +1,6 @@
 # Writeups, papers, and historical archive (excluded from code-only repo)
 papers/
-docs/
+docs/build/
 archive/
 *.pdf
 *.tex
