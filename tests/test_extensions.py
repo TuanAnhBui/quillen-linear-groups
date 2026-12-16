@@ -8,7 +8,7 @@ from sage.all import ZZ, QQ, Matrix, QuadraticField, SymmetricGroup
 from arithcohom.gcomplex import load_hap_gcomplex, mat_to_key
 from arithcohom.subdivision import rigid_facets_subdivision
 from arithcohom.torsion import reduce_torsion_subcomplex
-from arithcohom.equivariant import cohomology_of_finite_group, equivariant_e1_page
+from arithcohom.equivariant import cohomology_of_finite_group, equivariant_e1_page, free_g_resolution
 from arithcohom.voronoi import (
     ring_of_integers_basis,
     min_vectors,
@@ -76,8 +76,25 @@ def test_torsion_and_farrell_tate():
     assert {d: ss5["total_dims"][d] for d in range(1, 7)} == {1: 1, 2: 0, 3: 1, 4: 2, 5: 1, 6: 0}
 
 
+def test_free_g_resolution_sl2z():
+    """Verify Wall's perturbation FreeGResolution on SL_2(Z)."""
+    gdir = "/opt/homebrew/Cellar/gap/4.13.0/libexec/pkg/hap/lib/Perturbations/Gcomplexes"
+    if not os.path.isdir(gdir):
+        print("test_free_g_resolution_sl2z: SKIPPED (HAP Gcomplexes not found)")
+        return
+    G = load_hap_gcomplex(os.path.join(gdir, "SL2Z.gz"))
+    R = rigid_facets_subdivision(G)
+    F = free_g_resolution(R, max_deg=4)
+    for d in range(3):
+        M1 = F.cochain_sage_matrix(d, ring=ZZ)
+        M2 = F.cochain_sage_matrix(d + 1, ring=ZZ)
+        assert (M2 * M1).is_zero()
+    assert F.group_cohomology(3, ring=ZZ) == {0: (0,), 1: (), 2: (12,), 3: ()}
+
+
 if __name__ == "__main__":
     test_finite_group_cohomology()
     test_voronoi_general_fields()
     test_torsion_and_farrell_tate()
+    test_free_g_resolution_sl2z()
     print("test_extensions: PASSED")

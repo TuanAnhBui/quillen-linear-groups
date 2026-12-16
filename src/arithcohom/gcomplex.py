@@ -25,6 +25,9 @@ class _GapMat:
     def __mul__(self, other):
         return _GapMat(self._mat * other._mat)
 
+    def __neg__(self):
+        return _GapMat(-self._mat)
+
     def __pow__(self, exp):
         return _GapMat(self._mat ** int(exp))
 
@@ -76,7 +79,12 @@ def _parse_hap_gcomplex_text(text):
     if list_idx == -1:
         raise ValueError("Missing HAP_GCOMPLEX_LIST in Gcomplex file")
 
-    env = {"dict": dict, "E": lambda n: 0, "ConjugateGroup": _conjugate_group}
+    env = {
+        "dict": dict,
+        "E": lambda n: 0,
+        "ConjugateGroup": _conjugate_group,
+        "IdentityMat": lambda k: _GapMat([[1 if r == c else 0 for c in range(k)] for r in range(k)]),
+    }
     preamble = text[:list_idx]
     for stmt in preamble.split(";"):
         stmt = stmt.strip()
