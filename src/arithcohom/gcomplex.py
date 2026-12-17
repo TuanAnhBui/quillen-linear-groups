@@ -339,7 +339,7 @@ class GComplex:
         entries = {(r, c): v for r, cols in rows.items() for c, v in cols.items()}
         return Matrix(ring, nrows, ncols, entries, sparse=True)
 
-    def induce_subgroup(self, reps, in_subgroup_fn, coset_id_fn=None):
+    def induce_subgroup(self, reps, in_subgroup_fn, coset_id_fn=None, return_rep_indices=False):
         """Restrict this G-complex to a finite-index subgroup H <= G.
 
         Mirrors `InducedMapFromComplexOfFiniteIndexSubgroup` from GAP/HAP:
@@ -353,9 +353,12 @@ class GComplex:
             in_subgroup_fn: Callable `fn(g_tuple) -> bool` testing `g in H`.
             coset_id_fn: Optional fast callable `fn(g_tuple) -> int` returning the
                 index `i` in `0..m-1` such that `g * reps[i]^-1 in H`.
+            return_rep_indices: If True, also return `rep_indices` where
+                `rep_indices[d][h_idx]` is the index in `reps` for that H-cell.
 
         Returns:
-            Tuple `(h_complex, induced_map)` where `h_complex` is a `GComplex` for H
+            Tuple `(h_complex, induced_map)` (or `(h_complex, induced_map, rep_indices)`
+            if `return_rep_indices=True`) where `h_complex` is a `GComplex` for H
             and `induced_map[d]` maps each 0-based H-cell index in dim d to its
             parent G-cell index in `self`.
         """
@@ -466,12 +469,19 @@ class GComplex:
                 h_cell["signs"] = signs_h
                 h_cell["elts"] = elts_h
 
+        rep_indices = [
+            [h_cell["_rep_idx"] for h_cell in level]
+            for level in h_levels
+        ]
         for level in h_levels:
             for h_cell in level:
                 h_cell.pop("_parent_k", None)
                 h_cell.pop("_rep_idx", None)
 
-        return GComplex(n, h_levels), induced_map
+        h_complex = GComplex(n, h_levels)
+        if return_rep_indices:
+            return h_complex, induced_map, rep_indices
+        return h_complex, induced_map
 
     def induced_map_dict(self, induced_map, d, target_complex, orientable_only=False):
         """Assemble the sparse chain-map matrix `f_d: D_d -> C_d` for `H \\ X -> G \\ X`.

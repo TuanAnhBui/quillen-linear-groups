@@ -671,20 +671,29 @@ def _lift_chain_map(res_src, res_tgt, hom_indices, max_deg, ring=ZZ):
     return gen_maps
 
 
-def equivariant_e1_page(gcomplex, max_q=3, p=None):
-    """Compute the equivariant spectral sequence ``E_1^{p,q}`` and ``E_2^{p,q}`` over ``GF(p)``.
+def _pullback_cell_block(res_tgt, q_info_tgt, res_src, q_info_src, hom_idx, q, ring, sign=1):
+    """Compute the pullback block on `H^q` induced by `hom_idx: G_tgt -> G_src`."""
+    im_dim_t, _, full_t = q_info_tgt[q]
+    tau_dim = q_info_tgt[q][1].nrows()
+    sig_reps = q_info_src[q][1]
+    gen_maps = _lift_chain_map(res_tgt, res_src, hom_idx, q, ring=ring)
+    r_t = res_tgt["ranks"][q]
+    r_s = res_src["ranks"][q]
+    m_s = len(res_src["elts"])
+    phi_q = gen_maps[q]
+    pull = Matrix(ring, r_t, r_s)
+    for jt in range(r_t):
+        col_vec = phi_q.column(jt)
+        for isig in range(r_s):
+            off_s = isig * m_s
+            pull[jt, isig] = ring(sum(col_vec[off_s + h] for h in range(m_s)))
+    img_cocycles = sig_reps * pull.transpose()
+    coords = full_t.solve_left(img_cocycles)
+    return ring(sign) * coords.matrix_from_columns(range(im_dim_t, im_dim_t + tau_dim)).transpose()
 
-    Args:
-        gcomplex: Rigid ``GComplex`` (``stab_set == rot_set`` for all cells).
-        max_q: Maximum fiber degree ``q``.
-        p: Prime integer for field coefficients ``GF(p)``.
 
-    Returns:
-        Dict with ``e1_dims`` (``{(col, q): dim}``), ``e2_dims`` (``{(col, q): dim}``),
-        and ``total_dims`` (``{n: sum_{col+q=n} e2_dims[(col, q)]}``).
-    """
-    if p is None:
-        raise ValueError("Specify prime `p` for field-coefficient E_1/E_2 computation.")
+def _equivariant_e1_data(gcomplex, max_q, p):
+    """Build cached finite-group resolutions, E_1 offsets, and d_1 matrices over GF(p)."""
     F = GF(p)
     n = gcomplex.mat_size
     max_col = gcomplex.max_dim()
@@ -698,20 +707,16 @@ def equivariant_e1_page(gcomplex, max_q=3, p=None):
         if key not in res_cache:
             res = free_zg_resolution(stab_set, n, max_deg=max_q + 1, ring=F)
             deltas = _cochain_matrices(res, ring=F)
-            # Build cocycle basis & coboundary quotient basis for each q=0..max_q
             q_info = []
             for q in range(max_q + 1):
                 d_cur = deltas[q]
-                ker_basis = d_cur.right_kernel().basis_matrix()  # rows are cocycles in F^{r_q}
+                ker_basis = d_cur.right_kernel().basis_matrix()
                 if q == 0:
                     im_mat = Matrix(F, 0, d_cur.ncols())
                 else:
                     im_mat = deltas[q - 1].column_space().basis_matrix()
-                # Complement of im_mat inside ker_basis
-                # Stack im_mat on top of ker_basis and pick pivot rows belonging to ker_basis
                 rep_rows = []
                 if ker_basis.nrows() > im_mat.nrows():
-                    # Use echelonization
                     cur = im_mat
                     cur_r = cur.rank()
                     for row in ker_basis.rows():
@@ -721,21 +726,19 @@ def equivariant_e1_page(gcomplex, max_q=3, p=None):
                             cur = cand
                             cur_r += 1
                 reps = Matrix(F, rep_rows) if rep_rows else Matrix(F, 0, d_cur.ncols())
-                # Also store full basis = [im_mat; reps] to project arbitrary cocycles onto H^q!
                 full_basis = im_mat.stack(reps)
                 q_info.append((im_mat.nrows(), reps, full_basis))
             res_cache[key] = res
             cohom_data[key] = q_info
         return res_cache[key], cohom_data[key]
 
-    # Precompute E_1^{col, q} dimensions and offsets
     e1_dims = {}
     col_offsets = {}
     for q in range(max_q + 1):
         for col in range(max_col + 1):
             off = 0
             offsets = []
-            for idx_c, cell in enumerate(gcomplex.levels[col]):
+            for cell in gcomplex.levels[col]:
                 _, q_info = get_res(cell["stab_set"])
                 dim_c = q_info[q][1].nrows()
                 offsets.append((off, dim_c))
@@ -743,7 +746,6 @@ def equivariant_e1_page(gcomplex, max_q=3, p=None):
             col_offsets[(col, q)] = offsets
             e1_dims[(col, q)] = off
 
-    # Assemble d_1^{col, q}: E_1^{col, q} -> E_1^{col+1, q}
     d1_mats = {}
     for col in range(max_col):
         for q in range(max_q + 1):
@@ -758,7 +760,6 @@ def equivariant_e1_page(gcomplex, max_q=3, p=None):
                 if tau_dim == 0:
                     continue
                 res_tau, q_info_tau = get_res(tau["stab_set"])
-                im_dim_t, _, full_t = q_info_tau[q]
                 for iface, sgn, g_elt in zip(tau["ifaces"], tau["signs"], tau["elts"]):
                     col_off, sig_dim = col_offsets[(col, q)][iface]
                     if sig_dim == 0:
@@ -766,28 +767,40 @@ def equivariant_e1_page(gcomplex, max_q=3, p=None):
                     sigma = gcomplex.levels[col][iface]
                     res_sig, q_info_sig = get_res(sigma["stab_set"])
                     ginv = inv_key(g_elt, n, inv_cache)
-                    # Inclusion tau -> sigma: h -> g_elt^-1 * h * g_elt
                     hom_idx = [res_sig["idx"][mul_key(mul_key(ginv, h, n), g_elt, n)] for h in res_tau["elts"]]
-                    gen_maps = _lift_chain_map(res_tau, res_sig, hom_idx, q, ring=F)
-                    # Pullback on Hom_ZG(-, F): (r_tau[q]) x (r_sig[q])
-                    r_t = res_tau["ranks"][q]
-                    r_s = res_sig["ranks"][q]
-                    m_s = len(res_sig["elts"])
-                    phi_q = gen_maps[q]
-                    pull = Matrix(F, r_t, r_s)
-                    for jt in range(r_t):
-                        col_vec = phi_q.column(jt)
-                        for isig in range(r_s):
-                            off_s = isig * m_s
-                            pull[jt, isig] = F(sum(col_vec[off_s + h] for h in range(m_s)))
-                    # Apply pullback to sig_reps (rows in F^{r_s}) -> rows in F^{r_t}
-                    sig_reps = q_info_sig[q][1]
-                    img_cocycles = sig_reps * pull.transpose()  # sig_dim x r_t
-                    # Express each row in full_t = [im_t; reps_t]
-                    coords = full_t.solve_left(img_cocycles)  # sig_dim x (im_dim_t + tau_dim)
-                    block = F(sgn) * coords.matrix_from_columns(range(im_dim_t, im_dim_t + tau_dim)).transpose()
+                    block = _pullback_cell_block(res_tau, q_info_tau, res_sig, q_info_sig, hom_idx, q, F, sign=sgn)
                     M[row_off:row_off + tau_dim, col_off:col_off + sig_dim] += block
             d1_mats[(col, q)] = M
+
+    return {
+        "field": F,
+        "max_col": max_col,
+        "get_res": get_res,
+        "e1_dims": e1_dims,
+        "col_offsets": col_offsets,
+        "d1_mats": d1_mats,
+        "inv_cache": inv_cache,
+    }
+
+
+def equivariant_e1_page(gcomplex, max_q=3, p=None):
+    """Compute the equivariant spectral sequence ``E_1^{p,q}`` and ``E_2^{p,q}`` over ``GF(p)``.
+
+    Args:
+        gcomplex: Rigid ``GComplex`` (``stab_set == rot_set`` for all cells).
+        max_q: Maximum fiber degree ``q``.
+        p: Prime integer for field coefficients ``GF(p)``.
+
+    Returns:
+        Dict with ``e1_dims`` (``{(col, q): dim}``), ``e2_dims`` (``{(col, q): dim}``),
+        and ``total_dims`` (``{n: sum_{col+q=n} e2_dims[(col, q)]}``).
+    """
+    if p is None:
+        raise ValueError("Specify prime `p` for field-coefficient E_1/E_2 computation.")
+    data = _equivariant_e1_data(gcomplex, max_q, p)
+    max_col = data["max_col"]
+    e1_dims = data["e1_dims"]
+    d1_mats = data["d1_mats"]
 
     e2_dims = {}
     for q in range(max_q + 1):
@@ -809,6 +822,109 @@ def equivariant_e1_page(gcomplex, max_q=3, p=None):
         "e2_dims": e2_dims,
         "total_dims": total_dims,
     }
+
+
+def induced_map_equivariant_e1(source_complex, target_complex, induced_map, rep_keys_by_level, max_q=3, p=2):
+    """Compute induced maps on the equivariant ``E_2^{col, q}`` page over ``GF(p)``.
+
+    Given a subgroup inclusion ``H <= G`` with cellular projection
+    ``source_complex -> target_complex``, computes the chain map on ``E_1^{col, q}``
+    via stabilizer conjugation ``h -> r_0^-1 * h * r_0`` and projects to
+    ``E_2^{col, q}(target) -> E_2^{col, q}(source)``.
+
+    Args:
+        source_complex: Rigid ``GComplex`` for subgroup ``H`` (or its ``p``-torsion subcomplex).
+        target_complex: Rigid ``GComplex`` for parent ``G`` (or its ``p``-torsion subcomplex).
+        induced_map: Mapping ``induced_map[col][src_idx] = tgt_idx``.
+        rep_keys_by_level: Right coset representative tuples ``rep_keys_by_level[col][src_idx] = r_0``
+            such that ``H_{src} = H cap r_0 G_{tgt} r_0^-1`` (embedding ``h -> r_0^-1 * h * r_0``).
+        max_q: Maximum fiber degree ``q``.
+        p: Prime integer for ``GF(p)``.
+
+    Returns:
+        Dict mapping ``(col, q)`` to ``{"dim_tgt": int, "dim_src": int, "rank": int, "matrix": Matrix}``,
+        where ``matrix`` is ``dim_src x dim_tgt`` over ``GF(p)`` (acting on column vectors).
+    """
+    F = GF(p)
+    n = source_complex.mat_size
+    src_data = _equivariant_e1_data(source_complex, max_q, p)
+    tgt_data = _equivariant_e1_data(target_complex, max_q, p)
+    max_col = min(src_data["max_col"], tgt_data["max_col"])
+    inv_cache = dict(tgt_data["inv_cache"])
+
+    def e2_basis(data, col, q):
+        d_cur = data["d1_mats"][(col, q)] if col < data["max_col"] else Matrix(F, 0, data["e1_dims"][(col, q)])
+        ker_basis = d_cur.right_kernel().basis_matrix()
+        im_mat = data["d1_mats"][(col - 1, q)].column_space().basis_matrix() if col > 0 else Matrix(F, 0, data["e1_dims"][(col, q)])
+        rep_rows = []
+        if ker_basis.nrows() > im_mat.nrows():
+            cur = im_mat
+            cur_r = cur.rank()
+            for row in ker_basis.rows():
+                cand = cur.stack(Matrix(F, [row]))
+                if cand.rank() > cur_r:
+                    rep_rows.append(row)
+                    cur = cand
+                    cur_r += 1
+        reps = Matrix(F, rep_rows) if rep_rows else Matrix(F, 0, data["e1_dims"][(col, q)])
+        return im_mat, reps, im_mat.stack(reps)
+
+    e1_maps = {}
+    for col in range(max_col + 1):
+        for q in range(max_q + 1):
+            nrows = src_data["e1_dims"][(col, q)]
+            ncols = tgt_data["e1_dims"][(col, q)]
+            M = Matrix(F, nrows, ncols)
+            if nrows == 0 or ncols == 0:
+                e1_maps[(col, q)] = M
+                continue
+            for h_idx, h_cell in enumerate(source_complex.levels[col]):
+                row_off, h_dim = src_data["col_offsets"][(col, q)][h_idx]
+                if h_dim == 0:
+                    continue
+                g_idx = induced_map[col][h_idx]
+                col_off, g_dim = tgt_data["col_offsets"][(col, q)][g_idx]
+                if g_dim == 0:
+                    continue
+                g_cell = target_complex.levels[col][g_idx]
+                res_h, q_info_h = src_data["get_res"](h_cell["stab_set"])
+                res_g, q_info_g = tgt_data["get_res"](g_cell["stab_set"])
+                r0 = rep_keys_by_level[col][h_idx]
+                r0_inv = inv_key(r0, n, inv_cache)
+                hom_idx = [res_g["idx"][mul_key(mul_key(r0_inv, h, n), r0, n)] for h in res_h["elts"]]
+                block = _pullback_cell_block(res_h, q_info_h, res_g, q_info_g, hom_idx, q, F, sign=1)
+                M[row_off:row_off + h_dim, col_off:col_off + g_dim] += block
+            e1_maps[(col, q)] = M
+
+    # Verify chain-map commutativity: F^{col+1} * d_1^{tgt} == d_1^{src} * F^{col}
+    for col in range(max_col):
+        for q in range(max_q + 1):
+            lhs = e1_maps[(col + 1, q)] * tgt_data["d1_mats"][(col, q)]
+            rhs = src_data["d1_mats"][(col, q)] * e1_maps[(col, q)]
+            if lhs != rhs:
+                raise AssertionError(f"Equivariant E1 chain map failed commutativity at (col={col}, q={q})")
+
+    results = {}
+    for col in range(max_col + 1):
+        for q in range(max_q + 1):
+            _, reps_t, _ = e2_basis(tgt_data, col, q)
+            im_s, reps_s, full_s = e2_basis(src_data, col, q)
+            dim_t = reps_t.nrows()
+            dim_s = reps_s.nrows()
+            if dim_t == 0 or dim_s == 0:
+                mat = Matrix(F, dim_s, dim_t)
+            else:
+                # reps_t rows are E_1(tgt) cocycle reps; map via e1_maps[(col, q)].transpose()
+                mapped_rows = reps_t * e1_maps[(col, q)].transpose()
+                coords = full_s.solve_left(mapped_rows)  # dim_t x (im_s.nrows() + dim_s)
+                mat = coords.matrix_from_columns(range(im_s.nrows(), im_s.nrows() + dim_s)).transpose()
+            results[(col, q)] = {
+                "dim_tgt": dim_t,
+                "dim_src": dim_s,
+                "rank": int(mat.rank()),
+                "matrix": mat,
+            }
+    return results
 
 
 class FreeGResolution:
