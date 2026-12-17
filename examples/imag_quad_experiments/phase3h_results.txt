@@ -1,0 +1,39 @@
+
+==================== d=2: Equivariant E_2^{col,q}(T_2) intersection in B ====================
+  Induced & built T2(B) -> T2(Gamma_1, Gamma_2) maps in 126.69s
+  Gamma_1 -> B equivariant E1/E2 completed in 246.62s
+  Gamma_2 -> B equivariant E1/E2 completed in 233.16s
+  (col=0, q=0): dim_B=1, rk1=1/1, rk2=1/1, im1+im2=1, im1 cap im2=1, cokern_12=0
+  (col=0, q=1): dim_B=3, rk1=1/1, rk2=1/1, im1+im2=2, im1 cap im2=0, cokern_12=1
+  (col=0, q=2): dim_B=24, rk1=12/12, rk2=12/12, im1+im2=20, im1 cap im2=4, cokern_12=4
+  (col=0, q=3): dim_B=49, rk1=24/24, rk2=24/24, im1+im2=40, im1 cap im2=8, cokern_12=9
+  (col=0, q=4): dim_B=95, rk1=44/44, rk2=44/44, im1+im2=76, im1 cap im2=12, cokern_12=19
+  (col=0, q=5): dim_B=144, rk1=68/68, rk2=68/68, im1+im2=116, im1 cap im2=20, cokern_12=28
+  (col=1, q=0): dim_B=66, rk1=29/29, rk2=29/29, im1+im2=51, im1 cap im2=7, cokern_12=15
+  (col=1, q=1): dim_B=19, rk1=9/9, rk2=9/9, im1+im2=15, im1 cap im2=3, cokern_12=4
+  (col=1, q=2): dim_B=6, rk1=4/4, rk2=4/4, im1+im2=6, im1 cap im2=2, cokern_12=0
+  (col=2, q=0): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=1): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=2): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=3): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=4): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=5): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+
+==================== d=7: Equivariant E_2^{col,q}(T_2) intersection in B ====================
+  Induced & built T2(B) -> T2(Gamma_1, Gamma_2) maps in 121.81s
+  Gamma_1 -> B equivariant E1/E2 completed in 142.58s
+  Gamma_2 -> B equivariant E1/E2 completed in 134.69s
+  (col=0, q=0): dim_B=1, rk1=1/1, rk2=1/1, im1+im2=1, im1 cap im2=1, cokern_12=0
+  (col=0, q=1): dim_B=3, rk1=1/1, rk2=1/1, im1+im2=2, im1 cap im2=0, cokern_12=1
+  (col=0, q=2): dim_B=18, rk1=10/10, rk2=10/10, im1+im2=16, im1 cap im2=4, cokern_12=2
+  (col=0, q=3): dim_B=60, rk1=32/32, rk2=32/32, im1+im2=51, im1 cap im2=13, cokern_12=9
+  (col=0, q=4): dim_B=102, rk1=48/48, rk2=48/48, im1+im2=83, im1 cap im2=13, cokern_12=19
+  (col=0, q=5): dim_B=144, rk1=70/70, rk2=70/70, im1+im2=118, im1 cap im2=22, cokern_12=26
+  (col=1, q=0): dim_B=67, rk1=29/29, rk2=29/29, im1+im2=52, im1 cap im2=6, cokern_12=15
+  (col=1, q=1): dim_B=27, rk1=13/13, rk2=13/13, im1+im2=21, im1 cap im2=5, cokern_12=6
+  (col=2, q=0): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=1): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=2): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=3): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=4): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
+  (col=2, q=5): dim_B=45, rk1=20/20, rk2=20/20, im1+im2=35, im1 cap im2=5, cokern_12=10
