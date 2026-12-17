@@ -1,0 +1,2 @@
+d=2: Heisenberg [E12, E23]=E13 verified; involutions (s1, s2, s3) in B(p_2) evaluate (phi_1^2, phi_2^2, phi_3^2) to [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+d=7: Heisenberg [E12, E23]=E13 verified; involutions (s1, s2, s3) in B(p_2) evaluate (phi_1^2, phi_2^2, phi_3^2) to [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
