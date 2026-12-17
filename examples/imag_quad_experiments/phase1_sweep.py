@@ -10,13 +10,14 @@ from sage.all import ZZ, Matrix, QuadraticField
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../src")))
 
-from arithcohom.gcomplex import load_hap_gcomplex, mat_to_key
+from arithcohom.gcomplex import GComplex, load_hap_gcomplex, mat_to_key
 from arithcohom.subdivision import rigid_facets_subdivision
 from arithcohom.torsion import reduce_torsion_subcomplex
 from arithcohom.equivariant import equivariant_e1_page
 
 
 GDIR = "/opt/homebrew/Cellar/gap/4.13.0/libexec/pkg/hap/lib/Perturbations/Gcomplexes"
+SAVE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../data/sl3_imag_quad"))
 OUT_PATH = os.path.join(os.path.dirname(__file__), "phase1_results.txt")
 
 
@@ -75,29 +76,46 @@ def induce_sl3(d):
 
 def main():
     signal.signal(signal.SIGALRM, _alarm_handler)
-    mode = "a" if len(sys.argv) > 1 and sys.argv[1] == "--append" else "w"
-    d_list = [int(x) for x in sys.argv[2:]] if len(sys.argv) > 2 else [1, 2, 3, 7, 11]
+    args = sys.argv[1:]
+    save_only = "--save-only" in args
+    if save_only:
+        args.remove("--save-only")
+    mode = "a" if args and args[0] == "--append" else "w"
+    if args and args[0] == "--append":
+        args = args[1:]
+    d_list = [int(x) for x in args] if args else [1, 2, 3, 7, 11]
     with open(OUT_PATH, mode) as out_f:
         def log(msg):
             print(msg, flush=True)
-            out_f.write(msg + "\n")
-            out_f.flush()
+            if not save_only:
+                out_f.write(msg + "\n")
+                out_f.flush()
 
         for d in d_list:
-            t_load = time.time()
-            S = induce_sl3(d)
-            log(f"\n=== d={d}: SL_3(O_{{-{d}}}) orig dims={[S.dimension(k) for k in range(S.max_dim() + 1)]} (loaded in {time.time() - t_load:.2f}s) ===")
+            save_path = os.path.join(SAVE_DIR, f"SL3O-{d}_RFS.pkl.gz")
+            if os.path.exists(save_path):
+                t0 = time.time()
+                R = GComplex.load(save_path)
+                log(f"\n=== d={d}: Loaded cached {os.path.basename(save_path)} in {time.time() - t0:.2f}s: dims={[R.dimension(k) for k in range(R.max_dim() + 1)]} ===")
+            else:
+                t_load = time.time()
+                S = induce_sl3(d)
+                log(f"\n=== d={d}: SL_3(O_{{-{d}}}) orig dims={[S.dimension(k) for k in range(S.max_dim() + 1)]} (loaded in {time.time() - t_load:.2f}s) ===")
 
-            signal.alarm(1800)  # 30 minutes per field for RFS
-            t0 = time.time()
-            try:
-                R = rigid_facets_subdivision(S)
-                signal.alarm(0)
-                dt = time.time() - t0
-                log(f"  RFS DONE in {dt:.2f}s: dims={[R.dimension(k) for k in range(R.max_dim() + 1)]}")
-            except StepTimeout:
-                signal.alarm(0)
-                log(f"  RFS TIMED OUT at {time.time() - t0:.2f}s (1800s limit)")
+                signal.alarm(1800)  # 30 minutes per field for RFS
+                t0 = time.time()
+                try:
+                    R = rigid_facets_subdivision(S)
+                    signal.alarm(0)
+                    dt = time.time() - t0
+                    R.save(save_path)
+                    log(f"  RFS DONE in {dt:.2f}s (saved to {os.path.basename(save_path)}): dims={[R.dimension(k) for k in range(R.max_dim() + 1)]}")
+                except StepTimeout:
+                    signal.alarm(0)
+                    log(f"  RFS TIMED OUT at {time.time() - t0:.2f}s (1800s limit)")
+                    continue
+
+            if save_only:
                 continue
 
             for p in (2, 3, 5, 7):

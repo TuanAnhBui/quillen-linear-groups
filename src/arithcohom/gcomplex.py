@@ -5,6 +5,8 @@ with an in-memory SageMath implementation supporting arbitrary finite-index
 subgroups, p-torsion subcomplexes, and quotient complexes.
 """
 import gzip
+import os
+import pickle
 import re
 from sage.all import ZZ, GF, Matrix
 
@@ -660,6 +662,30 @@ class GComplex:
                                 v4_pairs.append((a, b))
 
         return c2_reps, v4_pairs
+
+    def save(self, path):
+        """Serialize this ``GComplex`` to a gzip-compressed pickle file.
+
+        Args:
+            path: Output file path (e.g., ``SL3O-2_RFS.pkl.gz``).
+        """
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with gzip.open(path, "wb") as fh:
+            pickle.dump((self.mat_size, self.levels), fh, protocol=pickle.HIGHEST_PROTOCOL)
+
+    @classmethod
+    def load(cls, path):
+        """Load a ``GComplex`` previously saved with :meth:`save`.
+
+        Args:
+            path: Path to a ``.pkl.gz`` file created by :meth:`save`.
+
+        Returns:
+            Reconstructed ``GComplex`` instance.
+        """
+        with gzip.open(path, "rb") as fh:
+            mat_size, levels = pickle.load(fh)
+        return cls(mat_size, levels)
 
 
 def unembed_gaussian_matrix(mat_key, field):
