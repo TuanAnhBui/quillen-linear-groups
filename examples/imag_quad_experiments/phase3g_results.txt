@@ -1,0 +1,18 @@
+
+==================== d=2: im(Gamma_1 -> B) + im(Gamma_2 -> B) in H^s(X/B; F_2) ====================
+  Built & verified B -> Gamma_1 and B -> Gamma_2 chain maps in 137.56s
+  s=0: dim_B=1, rk1=1, rk2=1, dim(im1+im2)=1, dim(im1 cap im2)=1, cokernel_12=0
+  s=1: dim_B=0, rk1=0, rk2=0, dim(im1+im2)=0, dim(im1 cap im2)=0, cokernel_12=0
+  s=2: dim_B=0, rk1=0, rk2=0, dim(im1+im2)=0, dim(im1 cap im2)=0, cokernel_12=0
+  s=3: dim_B=34, rk1=16, rk2=16, dim(im1+im2)=27, dim(im1 cap im2)=5, cokernel_12=7
+  s=4: dim_B=50, rk1=23, rk2=23, dim(im1+im2)=40, dim(im1 cap im2)=6, cokernel_12=10
+  s=5: dim_B=18, rk1=8, rk2=8, dim(im1+im2)=14, dim(im1 cap im2)=2, cokernel_12=4
+
+==================== d=7: im(Gamma_1 -> B) + im(Gamma_2 -> B) in H^s(X/B; F_2) ====================
+  Built & verified B -> Gamma_1 and B -> Gamma_2 chain maps in 128.35s
+  s=0: dim_B=1, rk1=1, rk2=1, dim(im1+im2)=1, dim(im1 cap im2)=1, cokernel_12=0
+  s=1: dim_B=0, rk1=0, rk2=0, dim(im1+im2)=0, dim(im1 cap im2)=0, cokernel_12=0
+  s=2: dim_B=0, rk1=0, rk2=0, dim(im1+im2)=0, dim(im1 cap im2)=0, cokernel_12=0
+  s=3: dim_B=27, rk1=13, rk2=13, dim(im1+im2)=21, dim(im1 cap im2)=5, cokernel_12=6
+  s=4: dim_B=37, rk1=16, rk2=16, dim(im1+im2)=28, dim(im1 cap im2)=4, cokernel_12=9
+  s=5: dim_B=12, rk1=4, rk2=4, dim(im1+im2)=8, dim(im1 cap im2)=0, cokernel_12=4
