@@ -1125,13 +1125,15 @@ class _SparseZZSolver:
         return vector(ZZ, x)
 
 
-def free_g_resolution(gcomplex, max_deg=3):
-    """Turn a rigid ``GComplex`` into a free ZG-resolution of Z (Wall's perturbation).
+def free_g_resolution(gcomplex, max_deg=3, ring=ZZ):
+    """Turn a rigid ``GComplex`` into a free RG-resolution of R (Wall's perturbation).
 
     Args:
         gcomplex: Rigid ``GComplex`` (``stab_set == rot_set`` for all cells).
         max_deg: Maximum homological degree to construct (use ``n + 1`` when
             computing group cohomology up to degree ``n``).
+        ring: Base ring (default ``ZZ``; pass ``GF(p)`` for much faster mod-``p``
+            resolutions).
 
     Returns:
         A :class:`FreeGResolution` instance.
@@ -1156,7 +1158,7 @@ def free_g_resolution(gcomplex, max_deg=3):
         key = frozenset(stab_set)
         res = res_cache.get(key)
         if res is None or len(res["ranks"]) - 1 < req_deg:
-            res = free_zg_resolution(stab_set, n, max_deg=req_deg, ring=ZZ)
+            res = free_zg_resolution(stab_set, n, max_deg=req_deg, ring=ring)
             res_cache[key] = res
         return res
 
@@ -1224,8 +1226,11 @@ def free_g_resolution(gcomplex, max_deg=3):
         return best
 
     solver_cache = {}
+    is_field = ring.is_field()
 
-    def solve_zz(stab_key, q_deg, dk, rhs_vec):
+    def solve_fiber(stab_key, q_deg, dk, rhs_vec):
+        if is_field:
+            return dk.solve_right(rhs_vec)
         ck = (stab_key, q_deg)
         solver = solver_cache.get(ck)
         if solver is None:
@@ -1252,15 +1257,15 @@ def free_g_resolution(gcomplex, max_deg=3):
             if rk_sol == 0:
                 continue
             rep_inv = inv_key(rep, n, inv_cache)
-            rhs_vec = vector(ZZ, rq_rhs * m)
+            rhs_vec = vector(ring, rq_rhs * m)
             for fj, g_elt, coeff in items:
                 h_elt = fmul(rep_inv, g_elt)
                 h_idx = res["idx"][h_elt]
-                rhs_vec[fj * m + h_idx] += coeff
+                rhs_vec[fj * m + h_idx] += ring(coeff)
             if rhs_vec.is_zero():
                 continue
             dk = res["diffs"][target_fib_q]
-            sol_vec = solve_zz(stab_key, target_fib_q, dk, rhs_vec)
+            sol_vec = solve_fiber(stab_key, target_fib_q, dk, rhs_vec)
             for fj_sol in range(rk_sol):
                 off = fj_sol * m
                 for h_idx in range(m):
