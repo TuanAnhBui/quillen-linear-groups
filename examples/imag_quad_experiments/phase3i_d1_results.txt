@@ -1,0 +1,8 @@
+=== d=1: im(Gamma_1 -> B) + im(Gamma_2 -> B) in H^s(X/B; F_2) ===
+  Built & verified B -> Gamma_1 and B -> Gamma_2 chain maps in 34.75s
+  s=0: dim_B=1, rk1=1/1, rk2=1/1, im1+im2=1, im1 cap im2=1, cokernel_12=0
+  s=1: dim_B=0, rk1=0/0, rk2=0/0, im1+im2=0, im1 cap im2=0, cokernel_12=0
+  s=2: dim_B=0, rk1=0/0, rk2=0/0, im1+im2=0, im1 cap im2=0, cokernel_12=0
+  s=3: dim_B=7, rk1=4/4, rk2=4/4, im1+im2=6, im1 cap im2=2, cokernel_12=1
+  s=4: dim_B=17, rk1=8/8, rk2=8/8, im1+im2=14, im1 cap im2=2, cokernel_12=3
+  s=5: dim_B=6, rk1=2/2, rk2=2/2, im1+im2=4, im1 cap im2=0, cokernel_12=2
