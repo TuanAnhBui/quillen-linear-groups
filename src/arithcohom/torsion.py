@@ -194,10 +194,26 @@ def reduce_torsion_subcomplex(gcomplex, p, verbose=False):
 
                     g1_b = c1["elts"][p1_b]
                     g2_b = c2["elts"][p2_b]
-                    # Adjust c2's other boundary element so shared b_idx aligns
+                    # Adjust c2's other boundary element so shared b_idx aligns and stabilizers match
                     g2_b_inv = inv_key(g2_b, n, inv_cache)
                     x = mul_key(g1_b, g2_b_inv, n)
-                    new_elt2 = mul_key(x, c2["elts"][p2_o], n)
+                    x_inv = inv_key(x, n, inv_cache)
+                    U = {mul_key(mul_key(x, s, n), x_inv, n) for s in c2["stab_set"]}
+                    V = c1["stab_set"]
+                    y_align = None
+                    if U == V:
+                        y_align = tuple(1 if r == c else 0 for r in range(n) for c in range(n))
+                    else:
+                        g1_b_inv = inv_key(g1_b, n, inv_cache)
+                        X = [mul_key(mul_key(g1_b, s, n), g1_b_inv, n) for s in b_cell["stab_set"]]
+                        for cand_y in X:
+                            cy_inv = inv_key(cand_y, n, inv_cache)
+                            if {mul_key(mul_key(cand_y, u, n), cy_inv, n) for u in U} == V:
+                                y_align = cand_y
+                                break
+                    if y_align is None:
+                        continue
+                    new_elt2 = mul_key(mul_key(y_align, x, n), c2["elts"][p2_o], n)
 
                     c1["ifaces"] = [c1["ifaces"][p1_o], c2["ifaces"][p2_o]]
                     c1["signs"] = [c1["signs"][p1_o], -c2["signs"][p2_o] if c1["signs"][p1_b] == c2["signs"][p2_b] else c2["signs"][p2_o]]
