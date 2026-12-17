@@ -1,0 +1,3 @@
+d=1 (6.03s): distinct T2 vertex stabs=14, local C2 classes=26 (traces={-2: 26}), local V4 classes=15
+d=2 (1.76s): distinct T2 vertex stabs=30, local C2 classes=49 (traces={-2: 49}), local V4 classes=21
+d=7 (6.92s): distinct T2 vertex stabs=24, local C2 classes=43 (traces={-2: 43}), local V4 classes=24
