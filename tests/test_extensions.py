@@ -114,9 +114,11 @@ def test_subgroup_chains_and_centralizers():
     from arithcohom.gcomplex import GComplex, load_hap_gcomplex, mat_to_key
     from arithcohom.equivariant import induced_map_equivariant_e1
     from arithcohom.unit_pivot import induced_map_zz_from_gcomplex
-    from arithcohom.centralizers import t3_s3_invariants_z2_x_z
+    from arithcohom.centralizers import torus_weyl_invariants
 
-    assert t3_s3_invariants_z2_x_z(6) == [1, 0, 3, 2, 3, 4, 5]
+    assert torus_weyl_invariants(n=3, unit_torsion_order=2, free_unit_rank=1, max_deg=6) == [1, 0, 3, 2, 3, 4, 5]
+    assert torus_weyl_invariants(n=3, unit_torsion_order=4, free_unit_rank=1, max_deg=4)[0] == 1
+    assert torus_weyl_invariants(n=2, unit_torsion_order=2, free_unit_rank=1, max_deg=4) == [1, 2, 2, 2, 2]
 
     from arithcohom.subdivision import rigid_facets_subdivision
     gdir = "/opt/homebrew/Cellar/gap/4.13.0/libexec/pkg/hap/lib/Perturbations/Gcomplexes"

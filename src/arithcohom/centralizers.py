@@ -199,72 +199,121 @@ def gl3_centralizer_intersection(max_deg=8):
     return dims
 
 
-def t3_s3_invariants_z2_x_z(max_deg=10):
-    """Compute ``dim_{F_2} H^n(T_3(R); F_2)^{S_3}`` for ``n = 0..max_deg`` when ``R^* ~= Z/2 x Z``.
+def torus_weyl_invariants(n=3, unit_torsion_order=2, free_unit_rank=1, max_deg=10):
+    """Compute ``dim_{F_2} H^d(T_n(R); F_2)^{S_n}`` for ``d = 0..max_deg``.
 
-    Here ``H^*(R^*; F_2) = F_2[x] tensor Lambda(e)`` with ``deg(x) = deg(e) = 1``.
+    Models the diagonal determinant-1 torus ``T_n(R) ~= (R^*)^{n-1}`` where
+    ``R^* ~= C_{unit_torsion_order} x Z^{free_unit_rank}`` (with ``2 | unit_torsion_order``).
 
     Args:
+        n: Matrix rank (``T_n(R) <= SL_n(R)``), default ``3``.
+        unit_torsion_order: Even order of the cyclic torsion factor of ``R^*``
+            (``2`` gives a degree-1 polynomial generator; ``>= 4`` gives a degree-2
+            polynomial generator and an extra degree-1 exterior generator).
+        free_unit_rank: Number of ``Z`` factors in ``R^*``.
         max_deg: Maximum cohomological degree to compute.
 
     Returns:
         List of ``F_2``-dimensions for degrees ``0..max_deg``.
     """
-    F = GF(2)
-    R = PolynomialRing(F, "x1,x2")
-    x1, x2 = R.gens()
+    if n < 2:
+        raise ValueError("n must be >= 2")
+    if unit_torsion_order < 2 or unit_torsion_order % 2 != 0:
+        raise ValueError("unit_torsion_order must be an even integer >= 2")
 
-    def apply_ext(mask, sub1_mask, sub2_mask):
+    from itertools import combinations_with_replacement
+
+    F = GF(2)
+    rk = n - 1
+    poly_deg = 1 if unit_torsion_order == 2 else 2
+    ext_per_factor = free_unit_rank + (0 if unit_torsion_order == 2 else 1)
+
+    var_names = [f"x{i}" for i in range(rk)]
+    R = PolynomialRing(F, var_names)
+    xs = R.gens()
+
+    # Standard (n-1)-dim representation of S_n over F_2: adjacent transpositions s_i = (i, i+1)
+    # Using basis v_0, ..., v_{n-2} with v_{n-1} = -(v_0 + ... + v_{n-2}).
+    trans_mats = []
+    for i in range(n - 1):
+        mat = [[1 if r == c else 0 for c in range(rk)] for r in range(rk)]
+        if i < n - 2:
+            mat[i], mat[i + 1] = mat[i + 1], mat[i]
+        else:
+            # Swap v_{n-2} <-> v_{n-1} = sum_{j=0}^{n-2} v_j (mod 2): column rk-1 is all 1s
+            for r in range(rk):
+                mat[r][rk - 1] = 1
+        trans_mats.append(mat)
+
+    def _poly_subs(mat):
+        return {xs[c]: sum(mat[r][c] * xs[r] for r in range(rk)) for c in range(rk)}
+
+    def _apply_ext(mask, mat):
+        # Total exterior bits: rk * ext_per_factor, grouped by factor then exterior index
         res = {0: 1}
-        subs = [sub1_mask, sub2_mask]
-        for bit in range(2):
-            if (mask >> bit) & 1:
-                new_res = {}
-                for m, c in res.items():
-                    for gbit in range(2):
-                        if (subs[bit] >> gbit) & 1 and not ((m >> gbit) & 1):
+        for bit in range(rk * ext_per_factor):
+            if not ((mask >> bit) & 1):
+                continue
+            c = bit // ext_per_factor
+            e_idx = bit % ext_per_factor
+            new_res = {}
+            for m, coeff in res.items():
+                for r in range(rk):
+                    if mat[r][c] & 1:
+                        gbit = r * ext_per_factor + e_idx
+                        if not ((m >> gbit) & 1):
                             nm = m | (1 << gbit)
-                            new_res[nm] = (new_res.get(nm, 0) + c) % 2
-                res = {k: v for k, v in new_res.items() if v}
+                            new_res[nm] = (new_res.get(nm, 0) + coeff) % 2
+            res = {k: v for k, v in new_res.items() if v}
         return res
 
     dims = []
-    gens = [
-        (x2, x1, 0b10, 0b01),
-        (x1 + x2, x2, 0b11, 0b10),
-    ]
+    total_ext = rk * ext_per_factor
     for d in range(max_deg + 1):
         basis, idx = [], {}
-        for k in range(3):
-            pdeg = d - k
-            if pdeg < 0:
+        for k in range(total_ext + 1):
+            rem = d - k
+            if rem < 0 or rem % poly_deg != 0:
                 continue
-            for mask in range(4):
+            p_tot = rem // poly_deg
+            exps_list = []
+            for comb in combinations_with_replacement(range(rk), p_tot):
+                exp = [0] * rk
+                for pos in comb:
+                    exp[pos] += 1
+                exps_list.append(tuple(exp))
+            for mask in range(1 << total_ext):
                 if bin(mask).count("1") != k:
                     continue
-                for a in range(pdeg + 1):
-                    key = (a, pdeg - a, mask)
+                for exp in exps_list:
+                    key = (exp, mask)
                     idx[key] = len(basis)
                     basis.append(key)
+
         dim = len(basis)
         if dim == 0:
             dims.append(0)
             continue
 
         rows = []
-        for s_x1, s_x2, s_e1, s_e2 in gens:
-            for col_i, (a, b, mask) in enumerate(basis):
+        for mat in trans_mats:
+            subs = _poly_subs(mat)
+            for col_i, (exp, mask) in enumerate(basis):
                 row = [F(0)] * dim
                 row[col_i] += F(1)
-                p_img = (x1 ** a * x2 ** b).subs({x1: s_x1, x2: s_x2})
-                e_img = apply_ext(mask, s_e1, s_e2)
-                for exp, coeff in p_img.dict().items():
+                mon = R.one()
+                for c, e in enumerate(exp):
+                    if e:
+                        mon *= xs[c] ** e
+                p_img = mon.subs(subs)
+                e_img = _apply_ext(mask, mat)
+                for p_exp, coeff in p_img.dict().items():
                     if int(coeff) % 2 == 0:
                         continue
-                    na, nb = exp[0], exp[1]
+                    exp_tuple = (int(p_exp),) if rk == 1 else tuple(p_exp)
                     for nm, ec in e_img.items():
                         if ec % 2:
-                            row[idx[(na, nb, nm)]] += F(1)
+                            row[idx[(exp_tuple, nm)]] += F(1)
                 rows.append(row)
         dims.append(dim - matrix(F, rows).rank())
     return dims
