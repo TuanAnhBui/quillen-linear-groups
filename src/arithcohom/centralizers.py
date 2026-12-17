@@ -197,3 +197,74 @@ def gl3_centralizer_intersection(max_deg=8):
         gl_space = matrix(GF(2), gl_vecs).row_space() if gl_vecs else inv_S3.ambient_space().subspace([])
         dims.append(inv_S3.intersection(gl_space).dimension())
     return dims
+
+
+def t3_s3_invariants_z2_x_z(max_deg=10):
+    """Compute ``dim_{F_2} H^n(T_3(R); F_2)^{S_3}`` for ``n = 0..max_deg`` when ``R^* ~= Z/2 x Z``.
+
+    Here ``H^*(R^*; F_2) = F_2[x] tensor Lambda(e)`` with ``deg(x) = deg(e) = 1``.
+
+    Args:
+        max_deg: Maximum cohomological degree to compute.
+
+    Returns:
+        List of ``F_2``-dimensions for degrees ``0..max_deg``.
+    """
+    F = GF(2)
+    R = PolynomialRing(F, "x1,x2")
+    x1, x2 = R.gens()
+
+    def apply_ext(mask, sub1_mask, sub2_mask):
+        res = {0: 1}
+        subs = [sub1_mask, sub2_mask]
+        for bit in range(2):
+            if (mask >> bit) & 1:
+                new_res = {}
+                for m, c in res.items():
+                    for gbit in range(2):
+                        if (subs[bit] >> gbit) & 1 and not ((m >> gbit) & 1):
+                            nm = m | (1 << gbit)
+                            new_res[nm] = (new_res.get(nm, 0) + c) % 2
+                res = {k: v for k, v in new_res.items() if v}
+        return res
+
+    dims = []
+    gens = [
+        (x2, x1, 0b10, 0b01),
+        (x1 + x2, x2, 0b11, 0b10),
+    ]
+    for d in range(max_deg + 1):
+        basis, idx = [], {}
+        for k in range(3):
+            pdeg = d - k
+            if pdeg < 0:
+                continue
+            for mask in range(4):
+                if bin(mask).count("1") != k:
+                    continue
+                for a in range(pdeg + 1):
+                    key = (a, pdeg - a, mask)
+                    idx[key] = len(basis)
+                    basis.append(key)
+        dim = len(basis)
+        if dim == 0:
+            dims.append(0)
+            continue
+
+        rows = []
+        for s_x1, s_x2, s_e1, s_e2 in gens:
+            for col_i, (a, b, mask) in enumerate(basis):
+                row = [F(0)] * dim
+                row[col_i] += F(1)
+                p_img = (x1 ** a * x2 ** b).subs({x1: s_x1, x2: s_x2})
+                e_img = apply_ext(mask, s_e1, s_e2)
+                for exp, coeff in p_img.dict().items():
+                    if int(coeff) % 2 == 0:
+                        continue
+                    na, nb = exp[0], exp[1]
+                    for nm, ec in e_img.items():
+                        if ec % 2:
+                            row[idx[(na, nb, nm)]] += F(1)
+                rows.append(row)
+        dims.append(dim - matrix(F, rows).rank())
+    return dims

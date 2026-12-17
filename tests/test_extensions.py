@@ -110,9 +110,59 @@ def test_free_g_resolution_sl2z():
     assert FL2.group_cohomology(3, ring=ZZ) == {0: (0,), 1: (), 2: (2, 4), 3: (2, 6)}
 
 
+def test_subgroup_chains_and_centralizers():
+    from arithcohom.gcomplex import GComplex, load_hap_gcomplex, mat_to_key
+    from arithcohom.equivariant import induced_map_equivariant_e1
+    from arithcohom.unit_pivot import induced_map_zz_from_gcomplex
+    from arithcohom.centralizers import t3_s3_invariants_z2_x_z
+
+    assert t3_s3_invariants_z2_x_z(6) == [1, 0, 3, 2, 3, 4, 5]
+
+    from arithcohom.subdivision import rigid_facets_subdivision
+    gdir = "/opt/homebrew/Cellar/gap/4.13.0/libexec/pkg/hap/lib/Perturbations/Gcomplexes"
+    R = rigid_facets_subdivision(load_hap_gcomplex(os.path.join(gdir, "SL2Z.gz")))
+
+    # Gamma(2) <= Gamma_0(2) <= SL_2(Z)
+    reps_mid = [
+        mat_to_key([[1, 0], [0, 1]]),
+        mat_to_key([[0, -1], [1, 0]]),
+        mat_to_key([[1, 0], [1, 1]]),
+    ]
+    in_mid = lambda k: (k[2] & 1) == 0
+
+    reps_sub = [
+        mat_to_key([[1, 0], [0, 1]]),
+        mat_to_key([[1, 1], [0, 1]]),
+        mat_to_key([[0, -1], [1, 0]]),
+        mat_to_key([[0, -1], [1, 1]]),
+        mat_to_key([[1, 0], [1, 1]]),
+        mat_to_key([[1, 1], [1, 2]]),
+    ]
+    in_sub = lambda k: ((k[0] & 1) == 1 and (k[1] & 1) == 0 and (k[2] & 1) == 0 and (k[3] & 1) == 1)
+
+    G_mid, map_m0, ridx_m = R.induce_subgroup(reps_mid, in_mid, return_rep_indices=True)
+    G_sub, map_s0, ridx_s = R.induce_subgroup(reps_sub, in_sub, return_rep_indices=True)
+
+    cmap_sm, conj = R.subgroup_inclusion_map(
+        map_s0, ridx_s, reps_sub, map_m0, ridx_m, reps_mid, in_mid, return_conjugators=True
+    )
+    res_zz = induced_map_zz_from_gcomplex(G_sub, G_mid, cmap_sm, degrees=[0, 1])
+    assert res_zz[0]["target_invariants"] == (0,)
+    assert res_zz[0]["source_invariants"] == (0,)
+
+    T2_m, incl_m = G_mid.torsion_subcomplex(2)
+    T2_s, incl_s = G_sub.torsion_subcomplex(2)
+    t_map = GComplex.restrict_map_to_torsion(incl_s, incl_m, cmap_sm)
+    # Build t_reps directly from conj on T2_s
+    t_conj = [[conj[col][idx] for idx in incl_s[col]] for col in range(len(incl_s))]
+    res_eq = induced_map_equivariant_e1(T2_s, T2_m, t_map, t_conj, max_q=2, p=2)
+    assert res_eq[(0, 0)]["rank"] == 1
+
+
 if __name__ == "__main__":
     test_finite_group_cohomology()
     test_voronoi_general_fields()
     test_torsion_and_farrell_tate()
     test_free_g_resolution_sl2z()
+    test_subgroup_chains_and_centralizers()
     print("test_extensions: PASSED")

@@ -483,6 +483,129 @@ class GComplex:
             return h_complex, induced_map, rep_indices
         return h_complex, induced_map
 
+    def subgroup_inclusion_map(
+        self,
+        map_sub0,
+        rep_idx_sub,
+        reps_sub,
+        map_mid0,
+        rep_idx_mid,
+        reps_mid,
+        in_mid_fn,
+        return_conjugators=False,
+    ):
+        """Build the cellular map between two subgroups ``H <= M <= G`` induced from ``self``.
+
+        Uses a precomputed coset lookup so it runs in O(cells(H)) time regardless of
+        the size of ``H`` or ``M``.
+
+        Args:
+            map_sub0: ``induced_map`` returned by ``self.induce_subgroup`` for ``H``.
+            rep_idx_sub: ``rep_indices`` for ``H``.
+            reps_sub: Right coset representatives for ``H \\ G`` (flat tuples or matrices).
+            map_mid0: ``induced_map`` returned by ``self.induce_subgroup`` for ``M``.
+            rep_idx_mid: ``rep_indices`` for ``M``.
+            reps_mid: Right coset representatives for ``M \\ G``.
+            in_mid_fn: Membership predicate ``fn(g_tuple) -> bool`` for ``M``.
+            return_conjugators: If True, also return ``conj_keys[d][h_idx] = g_m`` in ``M``
+                such that ``H_{h_idx} <= g_m M_{m_idx} g_m^-1``.
+
+        Returns:
+            ``map_sub_to_mid`` (or ``(map_sub_to_mid, conj_keys)`` if
+            ``return_conjugators=True``).
+        """
+        n = self.mat_size
+        inv_cache = dict(self._inv_cache)
+        reps_sub_k = [mat_to_key(r) for r in reps_sub]
+        reps_mid_k = [mat_to_key(r) for r in reps_mid]
+        reps_mid_inv = [inv_key(rk, n, inv_cache) for rk in reps_mid_k]
+
+        coset_cache = {}
+
+        def mid_coset(g_key):
+            res = coset_cache.get(g_key)
+            if res is None:
+                for j, r_inv in enumerate(reps_mid_inv):
+                    g_m = mul_key(g_key, r_inv, n)
+                    if in_mid_fn(g_m):
+                        res = (j, g_m)
+                        coset_cache[g_key] = res
+                        break
+                if res is None:
+                    raise ValueError("Coset lookup failed for intermediate subgroup M")
+            return res
+
+        sub_coset_to_mid = [mid_coset(r_sub)[0] for r_sub in reps_sub_k]
+        map_sub_to_mid = []
+        conj_keys = []
+
+        for d in range(len(self.levels)):
+            mid_by_k = {}
+            for m_idx, k in enumerate(map_mid0[d]):
+                mid_by_k.setdefault(k, []).append(m_idx)
+
+            k_coset_to_mid = {}
+            for k, m_list in mid_by_k.items():
+                stab = self.levels[d][k]["stab"]
+                cmap_k = {}
+                for m_idx in m_list:
+                    r_m = reps_mid_k[rep_idx_mid[d][m_idx]]
+                    for s in stab:
+                        r_ms = mul_key(r_m, s, n)
+                        j, _ = mid_coset(r_ms)
+                        if j not in cmap_k:
+                            cmap_k[j] = (m_idx, r_ms)
+                k_coset_to_mid[k] = cmap_k
+
+            m_col = []
+            c_col = []
+            for h_idx, k in enumerate(map_sub0[d]):
+                r_idx = rep_idx_sub[d][h_idx]
+                j = sub_coset_to_mid[r_idx]
+                m_idx, r_ms = k_coset_to_mid[k][j]
+                m_col.append(m_idx)
+                if return_conjugators:
+                    g_m = mul_key(reps_sub_k[r_idx], inv_key(r_ms, n, inv_cache), n)
+                    c_col.append(g_m)
+            map_sub_to_mid.append(m_col)
+            if return_conjugators:
+                conj_keys.append(c_col)
+
+        if return_conjugators:
+            return map_sub_to_mid, conj_keys
+        return map_sub_to_mid
+
+    @staticmethod
+    def restrict_map_to_torsion(incl_sub, incl_par, cmap, rep_idx=None, rep_keys=None):
+        """Restrict a cellular map (and optional coset reps) to ``p``-torsion subcomplexes.
+
+        Args:
+            incl_sub: Inclusion map returned by ``sub_complex.torsion_subcomplex(p)``.
+            incl_par: Inclusion map returned by ``par_complex.torsion_subcomplex(p)``.
+            cmap: Cellular map ``sub_complex -> par_complex``.
+            rep_idx: Optional ``rep_indices[col][full_idx]`` for ``sub_complex``.
+            rep_keys: Optional coset representative keys indexed by ``rep_idx``.
+
+        Returns:
+            ``t_map`` (or ``(t_map, t_reps)`` if ``rep_idx`` and ``rep_keys`` are given).
+        """
+        t_map = []
+        t_reps = []
+        for col in range(len(incl_sub)):
+            inv_par = {g_idx: t_idx for t_idx, g_idx in enumerate(incl_par[col])}
+            m_col = []
+            r_col = []
+            for h_full in incl_sub[col]:
+                m_col.append(inv_par[cmap[col][h_full]])
+                if rep_idx is not None and rep_keys is not None:
+                    r_col.append(rep_keys[rep_idx[col][h_full]])
+            t_map.append(m_col)
+            if rep_idx is not None and rep_keys is not None:
+                t_reps.append(r_col)
+        if rep_idx is not None and rep_keys is not None:
+            return t_map, t_reps
+        return t_map
+
     def induced_map_dict(self, induced_map, d, target_complex, orientable_only=False):
         """Assemble the sparse chain-map matrix `f_d: D_d -> C_d` for `H \\ X -> G \\ X`.
 

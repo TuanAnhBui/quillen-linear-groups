@@ -224,6 +224,77 @@ def lift_to_full(v_free_cT, free_cT, piv_cT, free_cols, n_full):
         v[c] = x[idx]
     return vector(ZZ, v)
 
+
+def induced_map_zz_from_gcomplex(source_complex, target_complex, induced_map, degrees):
+    """Compute integral cohomology invariants and induced maps ``H^n(target; Z) -> H^n(source; Z)``.
+
+    Operates directly on ``GComplex`` objects in memory without intermediate ``.sage`` files.
+
+    Args:
+        source_complex: Induced ``GComplex`` (``H \\ X``).
+        target_complex: Target ``GComplex`` (``G \\ X``).
+        induced_map: Cell-index mapping returned by ``target_complex.induce_subgroup``.
+        degrees: Iterable of integer cohomological degrees to evaluate.
+
+    Returns:
+        Dict mapping each degree ``n`` to ``{"target_invariants": tuple,
+        "source_invariants": tuple, "gens": list of (order, coords)}``, where
+        ``order`` is ``0`` for infinite-order generators and ``coords`` are the
+        coordinates in ``H^n(source; Z)``'s Smith Normal Form basis.
+    """
+    results = {}
+    for n in degrees:
+        nr_pt, nc_pt, r_pt = (
+            target_complex.cochain_boundary_dict(n - 1)
+            if n > 0
+            else (0, target_complex.dimension(0), {})
+        )
+        nr_ct, nc_ct, r_ct = target_complex.cochain_boundary_dict(n)
+        fc_t, _, fcT_t, pivT_t, Q_t = compute_cohom_basis_from_dicts(
+            nr_pt, nc_pt, r_pt, nr_ct, nc_ct, r_ct, label=f"Target_H{n}"
+        )
+
+        nr_ps, nc_ps, r_ps = (
+            source_complex.cochain_boundary_dict(n - 1)
+            if n > 0
+            else (0, source_complex.dimension(0), {})
+        )
+        nr_cs, nc_cs, r_cs = source_complex.cochain_boundary_dict(n)
+        fc_s, piv_s, fcT_s, _, Q_s = compute_cohom_basis_from_dicts(
+            nr_ps, nc_ps, r_ps, nr_cs, nc_cs, r_cs, label=f"Source_H{n}"
+        )
+
+        inv_tgt = tuple(Q_t.invariants())
+        inv_src = tuple(Q_s.invariants())
+        nr_f, nc_f, rows_f = source_complex.induced_map_dict(induced_map, n, target_complex)
+        f_mat = Matrix(
+            ZZ,
+            nr_f,
+            nc_f,
+            {(r, c): v for r, cols in rows_f.items() for c, v in cols.items()},
+            sparse=True,
+        )
+
+        gens_out = []
+        for idx, g in enumerate(Q_t.gens()):
+            v_full = lift_to_full(g.lift(), fcT_t, pivT_t, fc_t, nr_f)
+            w = list(v_full * f_mat)
+            for pc, pv, pcols in piv_s:
+                if w[pc] != 0:
+                    fac = w[pc] * pv
+                    for c, v in pcols.items():
+                        w[c] -= fac * v
+            w_free_cT = vector(ZZ, [w[fc_s[c]] for c in fcT_s])
+            coords = [int(x) for x in Q_s.coordinate_vector(Q_s(w_free_cT))]
+            gens_out.append((int(inv_tgt[idx]), coords))
+
+        results[n] = {
+            "target_invariants": inv_tgt,
+            "source_invariants": inv_src,
+            "gens": gens_out,
+        }
+    return results
+
 if __name__ == "__main__":
     base_dir = sys.argv[1] if len(sys.argv) > 1 else "."
     fc0, piv0, fcT0, pivT0, Q0 = compute_cohom_basis_zz(f"{base_dir}/D3_D4.sage", f"{base_dir}/D4_D5.sage", "Target")
