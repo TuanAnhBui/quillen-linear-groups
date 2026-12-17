@@ -821,18 +821,20 @@ class GComplex:
         return cls(mat_size, levels)
 
 
-def unembed_gaussian_matrix(mat_key, field):
-    """Convert a 2m x 2m integer matrix key into an m x m matrix over Q(i).
+def unembed_quadratic_matrix(mat_key, field, omega=None):
+    """Convert a 2m x 2m integer matrix key into an m x m matrix over a quadratic field.
 
-    Reverses the regular-representation embedding `1 -> [[1,0],[0,1]]`,
-    `i -> [[0,1],[-1,0]]` used in HAP `Gcomplex` files over Z[i].
+    Reverses the regular-representation embedding with respect to the Z-basis
+    ``{1, omega}`` of ``O_K`` (defaulting to ``field.maximal_order().basis()[1]``),
+    where ``a + b*omega`` occupies the top row ``[a, b]`` of each 2 x 2 block.
 
     Args:
-        mat_key: Flat `(2m)^2`-tuple (or nested list) of integers.
-        field: Sage quadratic field `Q(i)` whose generator satisfies `i^2 = -1`.
+        mat_key: Flat ``(2m)^2``-tuple (or nested list) of integers.
+        field: Sage quadratic field ``K``.
+        omega: Optional second Z-basis generator of ``O_K``.
 
     Returns:
-        Sage `Matrix(field, m, m)`.
+        Sage ``Matrix(field, m, m)``.
     """
     k = mat_to_key(mat_key)
     n2 = len(k)
@@ -840,14 +842,19 @@ def unembed_gaussian_matrix(mat_key, field):
     if two_m * two_m != n2 or two_m % 2 != 0:
         raise ValueError(f"Expected even-dimensional square matrix key, got length {n2}")
     m = two_m // 2
-    gen_i = field.gen()
+    if omega is None:
+        basis = field.maximal_order().basis()
+        omega = basis[1] if len(basis) > 1 else field.gen()
     entries = []
     for r in range(m):
         for c in range(m):
-            re_part = k[(2 * r) * two_m + (2 * c)]
-            im_part = k[(2 * r) * two_m + (2 * c + 1)]
-            entries.append(re_part + im_part * gen_i)
+            a_part = k[(2 * r) * two_m + (2 * c)]
+            b_part = k[(2 * r) * two_m + (2 * c + 1)]
+            entries.append(a_part + b_part * omega)
     return Matrix(field, m, m, entries)
+
+
+unembed_gaussian_matrix = unembed_quadratic_matrix
 
 
 def load_hap_gcomplex(path):
